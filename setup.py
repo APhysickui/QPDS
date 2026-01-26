@@ -28,12 +28,10 @@ setup(
     ],
     python_requires=">=3.8",
     install_requires=[
-        "numpy>=1.24.0",
-        "pandas>=2.0.0",
-        "Flask>=2.3.0",
-        "redis>=4.6.0",
-        "psycopg2-binary>=2.9.0",
-        "treys>=0.1.8",
+        "numpy>=1.26.4,<2.0",
+        "Flask>=2.3.2,<3.0",
+        "flask-cors>=4.0.0,<5.0",
+        "gunicorn>=21.2.0,<22.0",
     ],
     extras_require={
         "dev": [

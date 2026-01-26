@@ -76,6 +76,8 @@ python -m backend.api.app         # 启动后端（默认端口 8080）
 ```
 前端同样通过直接打开 `frontend/index.html` 访问，如遇连接提示可通过 `⚙️ API配置` 指向 `http://localhost:8080`。
 
+> 兼容性提示：原先锁死的 pandas/scipy/numba 等依赖在 Python 3.12+ 上没有可用的预编译包，容易在安装阶段报错。`requirements.txt` 现已精简为 Flask + flask-cors + numpy（1.26+），支持 Python 3.8–3.12。如仍遇安装问题，建议删除旧虚拟环境后重新 `pip install -r requirements.txt`。
+
 ## ☁️ 部署上线
 - 可以线上尝试下这个系统：https://aphysickui.github.io/QPDS/
 - 推荐使用 GitHub Pages + Render 组合：前端静态文件部署到 GitHub Pages，后端 Flask API 托管在 Render。
