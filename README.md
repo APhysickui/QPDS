@@ -1,3 +1,5 @@
+
+
 # QPDS - Quantitative Poker Decision System
 ## 量化扑克决策系统
 
@@ -49,7 +51,7 @@ cd QPDS
 
 **选项2：直接下载**
 ```bash
-git clone https://github.com/原作者用户名/QPDS.git
+git clone https://github.com/APhysickui/QPDS.git
 cd QPDS
 ```
 
