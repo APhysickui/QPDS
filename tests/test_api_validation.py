@@ -57,3 +57,61 @@ def test_equity_requires_two_hole_cards(client):
     })
     assert response.status_code == 400
     assert 'two hero cards' in response.get_json()['error']
+
+
+def test_recommendation_rejects_unknown_position(client):
+    payload = base_payload()
+    payload['position'] = 'MYSTERY'
+    response = client.post('/api/get_recommendation', json=payload)
+    assert response.status_code == 400
+    assert 'Unknown position' in response.get_json()['error']
+
+
+def test_equity_rejects_zero_opponents(client):
+    response = client.post('/api/get_equity', json={
+        'hero_cards': ['As', 'Kh'],
+        'board': [],
+        'num_opponents': 0,
+        'iterations': 1000,
+    })
+    assert response.status_code == 400
+    assert 'num_opponents' in response.get_json()['error']
+
+
+def test_equity_rejects_invalid_range(client):
+    response = client.post('/api/get_equity', json={
+        'hero_cards': ['As', 'Kh'],
+        'board': [],
+        'villain_range': 'AA,ZZ',
+        'iterations': 1000,
+    })
+    assert response.status_code == 400
+    assert 'Invalid range token' in response.get_json()['error']
+
+
+def test_recommendation_rejects_malformed_json(client):
+    response = client.post(
+        '/api/get_recommendation',
+        data='{"hero_cards":',
+        content_type='application/json',
+    )
+    assert response.status_code == 400
+    assert 'JSON object' in response.get_json()['error']
+
+
+def test_recommendation_rejects_negative_pot(client):
+    payload = base_payload()
+    payload['pot_size'] = -1
+    response = client.post('/api/get_recommendation', json=payload)
+    assert response.status_code == 400
+    assert 'pot_size' in response.get_json()['error']
+
+
+def test_equity_rejects_excessive_iterations(client):
+    response = client.post('/api/get_equity', json={
+        'hero_cards': ['As', 'Kh'],
+        'board': [],
+        'iterations': 100001,
+    })
+    assert response.status_code == 400
+    assert 'iterations' in response.get_json()['error']

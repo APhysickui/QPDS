@@ -5,7 +5,8 @@ Main application entry point with REST endpoints
 
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-from typing import Dict, List, Optional
+from typing import Any, Dict, List
+import math
 import logging
 import sys
 import os
@@ -15,13 +16,16 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from core import (
     HandEvaluator, Card, EquityCalculator, Range,
-    FactorEngine, GameState, Position, Street,
-    DecisionEngine, Decision
+    FactorEngine, GameState, Position, Street, DecisionEngine
 )
 
 
 class InvalidCardError(ValueError):
     """Raised when provided cards violate Texas Hold'em rules"""
+
+
+class InvalidRequestError(ValueError):
+    """Raised when an API payload contains invalid game-state values."""
 
 
 REQUIRED_BOARD_CARDS = {
@@ -45,8 +49,120 @@ logger = logging.getLogger(__name__)
 # Initialize core components
 hand_evaluator = HandEvaluator()
 equity_calculator = EquityCalculator(hand_evaluator)
-factor_engine = FactorEngine(hand_evaluator, equity_calculator)
-decision_engine = DecisionEngine(factor_engine)
+
+
+def get_json_payload() -> Dict[str, Any]:
+    """Return a JSON object or raise a client-facing validation error."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise InvalidRequestError("Request body must be a JSON object")
+    return data
+
+
+def parse_number(
+    data: Dict[str, Any],
+    key: str,
+    default: float,
+    *,
+    minimum: float = 0.0,
+    maximum: float = None,
+) -> float:
+    """Parse a finite numeric field with inclusive bounds."""
+    try:
+        value = float(data.get(key, default))
+    except (TypeError, ValueError) as exc:
+        raise InvalidRequestError(f"{key} must be numeric") from exc
+    if not math.isfinite(value) or value < minimum:
+        raise InvalidRequestError(f"{key} must be at least {minimum}")
+    if maximum is not None and value > maximum:
+        raise InvalidRequestError(f"{key} cannot exceed {maximum}")
+    return value
+
+
+def parse_integer(
+    data: Dict[str, Any],
+    key: str,
+    default: int,
+    *,
+    minimum: int,
+    maximum: int,
+) -> int:
+    """Parse an integer field with inclusive bounds."""
+    raw = data.get(key, default)
+    if isinstance(raw, bool):
+        raise InvalidRequestError(f"{key} must be an integer")
+    try:
+        value = int(raw)
+    except (TypeError, ValueError) as exc:
+        raise InvalidRequestError(f"{key} must be an integer") from exc
+    if isinstance(raw, float) and not raw.is_integer():
+        raise InvalidRequestError(f"{key} must be an integer")
+    if value < minimum or value > maximum:
+        raise InvalidRequestError(
+            f"{key} must be between {minimum} and {maximum}"
+        )
+    return value
+
+
+def parse_range(data: Dict[str, Any]) -> Range:
+    """Parse an optional opponent range with a practical size limit."""
+    raw = data.get('villain_range')
+    if raw in (None, ''):
+        return None
+    if not isinstance(raw, str) or len(raw) > 500:
+        raise InvalidRequestError("villain_range must be a short range string")
+    try:
+        parsed = Range(raw)
+    except ValueError as exc:
+        raise InvalidRequestError(str(exc)) from exc
+    if not parsed.get_hands():
+        raise InvalidRequestError("villain_range contains no valid hands")
+    return parsed
+
+
+def parse_opponent_stats(data: Dict[str, Any]) -> Dict[str, Any]:
+    """Validate normalized opponent-model inputs."""
+    stats = data.get('opponent_stats')
+    if stats is None:
+        return None
+    if not isinstance(stats, dict):
+        raise InvalidRequestError("opponent_stats must be an object")
+
+    normalized = dict(stats)
+    for key in (
+        'aggression', 'tightness', 'bluff_frequency', 'tilt',
+        'confidence', 'volatility',
+    ):
+        if key in normalized:
+            normalized[key] = parse_number(
+                normalized, key, 0.0, minimum=0.0, maximum=1.0
+            )
+    if 'recent_bet_pct' in normalized:
+        normalized['recent_bet_pct'] = parse_number(
+            normalized,
+            'recent_bet_pct',
+            0.0,
+            minimum=0.0,
+            maximum=400.0,
+        )
+    observations = normalized.get('observations')
+    if observations is not None and not isinstance(observations, list):
+        raise InvalidRequestError("opponent_stats.observations must be a list")
+    return normalized
+
+
+def parse_previous_actions(data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Validate the optional action history container."""
+    actions = data.get('previous_actions')
+    if actions is None:
+        return None
+    if not isinstance(actions, list) or not all(
+        isinstance(action, dict) for action in actions
+    ):
+        raise InvalidRequestError("previous_actions must be a list of objects")
+    if len(actions) > 200:
+        raise InvalidRequestError("previous_actions cannot exceed 200 entries")
+    return actions
 
 
 def parse_cards(card_strings: List[str]) -> List[Card]:
@@ -99,7 +215,9 @@ def parse_position(position_str: str) -> Position:
         'SB': Position.SB,
         'BB': Position.BB
     }
-    return position_map.get(position_str.upper(), Position.BTN)
+    if not isinstance(position_str, str) or position_str.upper() not in position_map:
+        raise InvalidRequestError(f"Unknown position: {position_str}")
+    return position_map[position_str.upper()]
 
 
 def parse_street(street_str: str) -> Street:
@@ -110,7 +228,9 @@ def parse_street(street_str: str) -> Street:
         'TURN': Street.TURN,
         'RIVER': Street.RIVER
     }
-    return street_map.get(street_str.upper(), Street.PREFLOP)
+    if not isinstance(street_str, str) or street_str.upper() not in street_map:
+        raise InvalidRequestError(f"Unknown street: {street_str}")
+    return street_map[street_str.upper()]
 
 
 @app.route('/health', methods=['GET'])
@@ -130,13 +250,16 @@ def evaluate_hand():
     }
     """
     try:
-        data = request.json
+        data = get_json_payload()
         card_strings = data.get('cards', [])
 
         if len(card_strings) < 5:
             return jsonify({'error': 'Need at least 5 cards'}), 400
+        if len(card_strings) > 7:
+            raise InvalidCardError("Poker hands cannot exceed seven cards")
 
         cards = parse_cards(card_strings)
+        validate_unique_cards(cards)
 
         # Evaluate hand
         hand_rank, values = hand_evaluator.evaluate(cards)
@@ -149,7 +272,7 @@ def evaluate_hand():
             'tiebreakers': values[:5]
         }), 200
 
-    except InvalidCardError as exc:
+    except (InvalidCardError, InvalidRequestError) as exc:
         return jsonify({'error': str(exc)}), 400
     except Exception as e:
         logger.error(f"Error evaluating hand: {e}")
@@ -171,7 +294,7 @@ def get_equity():
     }
     """
     try:
-        data = request.json
+        data = get_json_payload()
 
         hero_card_strings = data.get('hero_cards', [])
         board_strings = data.get('board', [])
@@ -180,18 +303,22 @@ def get_equity():
             raise InvalidCardError("Texas Hold'em requires exactly two hero cards")
         if len(board_strings) > 5:
             raise InvalidCardError("Community cards cannot exceed five")
+        if len(board_strings) not in (0, 3, 4, 5):
+            raise InvalidCardError("Community cards must contain 0, 3, 4, or 5 cards")
 
         hero_cards = parse_cards(hero_card_strings)
         board = parse_cards(board_strings)
 
         validate_unique_cards(hero_cards + board)
-        num_opponents = data.get('num_opponents', 1)
-        iterations = data.get('iterations', 10000)
+        num_opponents = parse_integer(
+            data, 'num_opponents', 1, minimum=1, maximum=8
+        )
+        iterations = parse_integer(
+            data, 'iterations', 10000, minimum=100, maximum=100000
+        )
 
         # Parse villain range
-        villain_range = None
-        if 'villain_range' in data and data['villain_range']:
-            villain_range = Range(data['villain_range'])
+        villain_range = parse_range(data)
 
         # Calculate equity
         equity = equity_calculator.calculate_equity(
@@ -202,14 +329,22 @@ def get_equity():
             iterations=iterations
         )
 
+        standard_error = math.sqrt(max(0.0, equity * (1 - equity) / iterations))
+        margin = 1.96 * standard_error
         return jsonify({
             'equity': equity,
             'win_percentage': equity * 100,
+            'iterations': iterations,
+            'standard_error': standard_error,
+            'confidence_interval_95': [
+                max(0.0, equity - margin),
+                min(1.0, equity + margin),
+            ],
             'hero_cards': [str(c) for c in hero_cards],
             'board': [str(c) for c in board]
         }), 200
 
-    except InvalidCardError as exc:
+    except (InvalidCardError, InvalidRequestError) as exc:
         return jsonify({'error': str(exc)}), 400
     except Exception as e:
         logger.error(f"Error calculating equity: {e}")
@@ -239,7 +374,7 @@ def get_factors():
     }
     """
     try:
-        data = request.json
+        data = get_json_payload()
 
         # Parse core inputs
         hero_card_strings = data.get('hero_cards', [])
@@ -259,29 +394,39 @@ def get_factors():
 
         validate_unique_cards(hero_cards + board)
 
-        villain_range = None
-        if 'villain_range' in data and data['villain_range']:
-            villain_range = Range(data['villain_range'])
+        villain_range = parse_range(data)
+
+        pot_size = parse_number(data, 'pot_size', 0.0)
+        to_call = parse_number(data, 'to_call', 0.0)
+        hero_stack = parse_number(data, 'hero_stack', 1000.0)
+        villain_stack = parse_number(data, 'villain_stack', 1000.0)
+        if to_call > hero_stack:
+            raise InvalidRequestError("to_call cannot exceed hero_stack")
 
         game_state = GameState(
             hero_cards=hero_cards,
             board=board,
-            pot_size=float(data.get('pot_size', 0)),
-            to_call=float(data.get('to_call', 0)),
-            hero_stack=float(data.get('hero_stack', 1000)),
-            villain_stack=float(data.get('villain_stack', 1000)),
+            pot_size=pot_size,
+            to_call=to_call,
+            hero_stack=hero_stack,
+            villain_stack=villain_stack,
             hero_position=position,
             street=street,
-            num_opponents=data.get('num_opponents', 1),
+            num_opponents=parse_integer(
+                data, 'num_opponents', 1, minimum=1, maximum=8
+            ),
             villain_range=villain_range,
-            previous_actions=data.get('previous_actions')
+            previous_actions=parse_previous_actions(data),
+            hero_invested=parse_number(data, 'hero_invested', 0.0),
+            villain_invested=parse_number(data, 'villain_invested', 0.0),
         )
 
-        opponent_stats = data.get('opponent_stats')
+        opponent_stats = parse_opponent_stats(data)
 
         # Calculate factors
-        factors = factor_engine.calculate_factors(game_state, opponent_stats)
-        opponent_profile = factor_engine.get_latest_opponent_profile()
+        request_factor_engine = FactorEngine(hand_evaluator, equity_calculator)
+        factors = request_factor_engine.calculate_factors(game_state, opponent_stats)
+        opponent_profile = request_factor_engine.get_latest_opponent_profile()
 
         payload = factors.to_dict()
         if opponent_profile:
@@ -289,7 +434,7 @@ def get_factors():
 
         return jsonify(payload), 200
 
-    except InvalidCardError as exc:
+    except (InvalidCardError, InvalidRequestError) as exc:
         return jsonify({'error': str(exc)}), 400
     except Exception as e:
         logger.error(f"Error calculating factors: {e}")
@@ -320,7 +465,7 @@ def get_recommendation():
     }
     """
     try:
-        data = request.json
+        data = get_json_payload()
 
         # Parse inputs with validation
         hero_card_strings = data.get('hero_cards', [])
@@ -340,35 +485,44 @@ def get_recommendation():
 
         validate_unique_cards(hero_cards + board)
 
-        villain_range = None
-        if 'villain_range' in data and data['villain_range']:
-            villain_range = Range(data['villain_range'])
+        villain_range = parse_range(data)
+
+        pot_size = parse_number(data, 'pot_size', 0.0)
+        to_call = parse_number(data, 'to_call', 0.0)
+        hero_stack = parse_number(data, 'hero_stack', 1000.0)
+        villain_stack = parse_number(data, 'villain_stack', 1000.0)
+        if to_call > hero_stack:
+            raise InvalidRequestError("to_call cannot exceed hero_stack")
 
         game_state = GameState(
             hero_cards=hero_cards,
             board=board,
-            pot_size=float(data.get('pot_size', 0)),
-            to_call=float(data.get('to_call', 0)),
-            hero_stack=float(data.get('hero_stack', 1000)),
-            villain_stack=float(data.get('villain_stack', 1000)),
+            pot_size=pot_size,
+            to_call=to_call,
+            hero_stack=hero_stack,
+            villain_stack=villain_stack,
             hero_position=position,
             street=street,
-            num_opponents=data.get('num_opponents', 1),
+            num_opponents=parse_integer(
+                data, 'num_opponents', 1, minimum=1, maximum=8
+            ),
             villain_range=villain_range,
-            previous_actions=data.get('previous_actions')
+            previous_actions=parse_previous_actions(data),
+            hero_invested=parse_number(data, 'hero_invested', 0.0),
+            villain_invested=parse_number(data, 'villain_invested', 0.0),
         )
 
-        # Set risk preference
-        risk_pref = float(data.get('risk_preference', 5))
-        decision_engine.set_risk_preference(risk_pref)
+        risk_pref = parse_number(
+            data, 'risk_preference', 5.0, minimum=0.0, maximum=10.0
+        )
 
-        opponent_stats = data.get('opponent_stats')
+        opponent_stats = parse_opponent_stats(data)
 
         # Get decision
-        decision = decision_engine.make_decision(game_state, opponent_stats)
-
-        # Calculate factors for additional info
-        factors = factor_engine.calculate_factors(game_state, opponent_stats)
+        request_factor_engine = FactorEngine(hand_evaluator, equity_calculator)
+        request_decision_engine = DecisionEngine(request_factor_engine, risk_pref)
+        decision = request_decision_engine.make_decision(game_state, opponent_stats)
+        factors = request_decision_engine.last_factors
 
         response = {
             'action': decision.action.value,
@@ -377,19 +531,24 @@ def get_recommendation():
             'expected_value': decision.expected_value,
             'explanation': decision.explanation,
             'factors_used': decision.factors_used,
-            'all_factors': factors.to_dict()
+            'all_factors': factors.to_dict(),
+            'action_distribution': decision.action_distribution,
+            'break_even_equity': decision.break_even_equity,
+            'strategy_mode': decision.strategy_mode,
+            'confidence_kind': decision.confidence_kind,
+            'assumptions': decision.assumptions,
         }
 
         if decision.opponent_profile:
             response['opponent_profile'] = decision.opponent_profile
 
-        opponent_profile = factor_engine.get_latest_opponent_profile()
+        opponent_profile = request_factor_engine.get_latest_opponent_profile()
         if opponent_profile and not decision.opponent_profile:
             response['opponent_profile'] = opponent_profile.to_dict()
 
         return jsonify(response), 200
 
-    except InvalidCardError as exc:
+    except (InvalidCardError, InvalidRequestError) as exc:
         return jsonify({'error': str(exc)}), 400
     except Exception as e:
         logger.error(f"Error getting recommendation: {e}")

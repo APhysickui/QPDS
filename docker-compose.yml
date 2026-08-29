@@ -4,14 +4,10 @@ services:
   backend:
     build: .
     ports:
-      - "5000:5000"
+      - "8080:8080"
     environment:
       - DEBUG=false
-      - REDIS_URL=redis://redis:6379
-      - DATABASE_URL=postgresql://qpds:qpds_password@postgres:5432/qpds
-    depends_on:
-      - redis
-      - postgres
+      - PORT=8080
     volumes:
       - ./backend:/app/backend
     networks:
@@ -24,7 +20,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      - VITE_API_URL=http://localhost:5000
+      - VITE_API_URL=http://localhost:8080
     depends_on:
       - backend
     volumes:
@@ -33,32 +29,6 @@ services:
     networks:
       - qpds-network
 
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-    networks:
-      - qpds-network
-    volumes:
-      - redis-data:/data
-
-  postgres:
-    image: postgres:15-alpine
-    environment:
-      - POSTGRES_USER=qpds
-      - POSTGRES_PASSWORD=qpds_password
-      - POSTGRES_DB=qpds
-    ports:
-      - "5432:5432"
-    networks:
-      - qpds-network
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-
 networks:
   qpds-network:
     driver: bridge
-
-volumes:
-  redis-data:
-  postgres-data:

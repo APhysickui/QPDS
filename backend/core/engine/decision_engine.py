@@ -4,7 +4,7 @@ Makes poker decisions based on calculated factors and EV
 """
 
 from typing import Dict, List, Tuple, Optional, Any
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 import numpy as np
 
@@ -30,6 +30,11 @@ class Decision:
     explanation: str  # Human-readable explanation
     factors_used: Dict[str, float]  # Key factors that influenced decision
     opponent_profile: Optional[Dict[str, Any]] = None  # Hydrated opponent readback
+    action_distribution: Dict[str, float] = field(default_factory=dict)
+    break_even_equity: float = 0.0
+    strategy_mode: str = "heuristic_equilibrium_approximation"
+    confidence_kind: str = "heuristic_stability"
+    assumptions: List[str] = field(default_factory=list)
 
 
 class DecisionEngine:
@@ -50,6 +55,7 @@ class DecisionEngine:
         self.factor_engine = factor_engine or FactorEngine()
         self.risk_preference = risk_preference
         self.alpha = 0.05  # Risk adjustment coefficient
+        self.last_factors: Optional[Factors] = None
 
     def make_decision(
         self,
@@ -68,6 +74,7 @@ class DecisionEngine:
         """
         # Calculate all factors
         factors = self.factor_engine.calculate_factors(game_state, opponent_stats)
+        self.last_factors = factors
         opponent_profile = self.factor_engine.get_latest_opponent_profile()
 
         # Calculate EVs for different actions
@@ -88,7 +95,19 @@ class DecisionEngine:
         )
 
         # Add confidence based on factor strength
-        decision.confidence = self._calculate_confidence(factors, decision.action)
+        distribution = self.get_action_distribution(game_state, factors)
+        decision.action_distribution = {
+            action.value: float(probability)
+            for action, probability in distribution.items()
+        }
+        decision.break_even_equity = required_equity
+        decision.assumptions = self._build_assumptions(game_state)
+        decision.confidence = self._calculate_confidence(
+            factors,
+            decision.action,
+            decision.action_distribution,
+            required_equity,
+        )
 
         if opponent_profile:
             decision.opponent_profile = opponent_profile.to_dict()
@@ -105,9 +124,10 @@ class DecisionEngine:
         ev += (0.5 - factors.range_advantage) * game_state.to_call * 0.25
         ev -= factors.psychological_pressure * game_state.to_call * 0.1
 
-        # Adjust for implied odds on draws
+        # Reward the reduction in required equity created by future value.
         if factors.outs > 4:  # Significant draw
-            ev += factors.implied_odds * game_state.pot_size * 0.5
+            implied_edge = max(0.0, factors.pot_odds - factors.implied_odds)
+            ev += implied_edge * game_state.pot_size * factors.draw_probability
 
         return ev
 
@@ -125,7 +145,8 @@ class DecisionEngine:
         adjusted_fold_equity *= max(0.45, 1 - factors.board_pressure * 0.25)
         adjusted_fold_equity *= 1 - factors.bluff_tendency * 0.15
 
-        pot_if_called = game_state.pot_size + raise_size * 2
+        opponent_call = max(0.0, raise_size - game_state.to_call)
+        pot_if_called = game_state.pot_size + raise_size + opponent_call
         ev_if_called = factors.equity * pot_if_called - raise_size
 
         ev = adjusted_fold_equity * game_state.pot_size + \
@@ -143,7 +164,7 @@ class DecisionEngine:
 
     def _calculate_risk_adjustment(self) -> float:
         """Calculate risk adjustment based on preference"""
-        return self.alpha * (1 - self.risk_preference / 10)
+        return self.alpha * ((5 - self.risk_preference) / 5)
 
     def _determine_action(
         self,
@@ -324,31 +345,35 @@ class DecisionEngine:
 
         return round(raise_amount, 2)
 
-    def _calculate_confidence(self, factors: Factors, action: Action) -> float:
-        """Calculate confidence in the decision"""
-        base_confidence = 0.5
+    def _calculate_confidence(
+        self,
+        factors: Factors,
+        action: Action,
+        distribution: Dict[str, float],
+        required_equity: float,
+    ) -> float:
+        """Estimate recommendation stability, not statistical confidence."""
+        equity_margin = abs(factors.equity - required_equity)
+        margin_score = min(1.0, equity_margin / 0.2)
+        action_key = "raise" if action == Action.ALL_IN else action.value
+        action_probability = distribution.get(action_key, 0.0)
+        stability = 0.35 + 0.35 * margin_score + 0.3 * action_probability
+        # A heuristic score should not visually resemble statistical certainty.
+        return min(0.90, max(0.2, stability))
 
-        # Strong indicators increase confidence
-        if factors.equity > 0.8:
-            base_confidence += 0.3
-        elif factors.equity > 0.6:
-            base_confidence += 0.2
-        elif factors.equity > 0.4:
-            base_confidence += 0.1
-
-        # Position and psychological dynamics
-        base_confidence += factors.position_factor * 0.08
-        base_confidence += (1 - factors.psychological_pressure) * 0.05
-
-        # Clear pot odds situation increases confidence
-        if action == Action.FOLD and factors.equity < factors.pot_odds * 0.8:
-            base_confidence += 0.2
-        elif action in [Action.CALL, Action.RAISE] and factors.equity > factors.pot_odds * 1.2:
-            base_confidence += 0.2
-
-        base_confidence = max(0.05, base_confidence)
-
-        return min(0.95, base_confidence)
+    def _build_assumptions(self, game_state: GameState) -> List[str]:
+        """Describe the limits of the current equilibrium approximation."""
+        range_assumption = (
+            "Uses the supplied opponent range"
+            if game_state.villain_range
+            else "Assumes uniformly random opponent hole cards"
+        )
+        return [
+            range_assumption,
+            "Uses an action-size abstraction rather than a full game-tree solve",
+            "Opponent fold and future-bet rates are heuristic estimates",
+            "Recommendation is not an exact Nash-equilibrium solution",
+        ]
 
     def set_risk_preference(self, risk_level: float):
         """Update risk preference (0-10)"""
@@ -374,28 +399,19 @@ class DecisionEngine:
         ev_call = self._calculate_call_ev(game_state, factors)
         ev_raise = self._calculate_raise_ev(game_state, factors)
 
-        # Convert EVs to probabilities using softmax
-        evs = np.array([ev_fold, ev_call, ev_raise])
-
-        # Add noise to prevent overflow
-        evs = evs / (np.std(evs) + 1e-8)
-
-        # Softmax with temperature
-        temperature = 1.0
-        exp_evs = np.exp(evs / temperature)
-        probs = exp_evs / np.sum(exp_evs)
-
-        # Map to actions
         can_check = game_state.to_call == 0
-
         if can_check:
-            return {
-                Action.CHECK: probs[0] + probs[1] * 0.5,  # Combine fold and call probs
-                Action.RAISE: probs[2],
-            }
+            actions = (Action.CHECK, Action.RAISE)
+            evs = np.array([0.0, ev_raise], dtype=float)
         else:
-            return {
-                Action.FOLD: probs[0],
-                Action.CALL: probs[1],
-                Action.RAISE: probs[2],
-            }
+            actions = (Action.FOLD, Action.CALL, Action.RAISE)
+            evs = np.array([ev_fold, ev_call, ev_raise], dtype=float)
+
+        # Convert chip EVs to a smooth mixed strategy. This is an
+        # approximation layer, not a claim of Nash-equilibrium frequencies.
+        scale = max(1.0, game_state.pot_size * 0.25)
+        scores = evs / scale
+        scores -= np.max(scores)
+        exp_evs = np.exp(scores)
+        probs = exp_evs / np.sum(exp_evs)
+        return dict(zip(actions, probs))

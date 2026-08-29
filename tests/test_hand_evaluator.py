@@ -207,6 +207,20 @@ class TestHandEvaluator:
         strength = self.evaluator.get_hand_strength(cards)
         assert strength > 0.99  # Royal flush should be near maximum strength
 
+    def test_made_straight_is_not_reported_as_straight_draw(self):
+        hole_cards = [Card.from_string('9h'), Card.from_string('8d')]
+        board = [
+            Card.from_string('7s'),
+            Card.from_string('6c'),
+            Card.from_string('5h'),
+        ]
+        outs = self.evaluator.get_outs(hole_cards, board)
+        assert outs['straight_draw'] == 0
+
+    def test_invalid_card_suit_is_rejected(self):
+        with pytest.raises(ValueError, match='Invalid card suit'):
+            Card.from_string('Ax')
+
 
 if __name__ == '__main__':
     pytest.main([__file__])

@@ -158,7 +158,22 @@ class OpponentModel:
     ) -> List[Dict[str, Any]]:
         """Merge explicit observations with previous action log and normalise."""
         observations: List[Dict[str, Any]] = []
+        seen = set()
         source = explicit or []
+
+        def append_observation(street, action, bet_ratio):
+            normalized_action = (action or '').lower()
+            normalized_street = str(street or '').upper()
+            ratio_key = round(bet_ratio, 6) if bet_ratio is not None else None
+            key = (normalized_street, normalized_action, ratio_key)
+            if key in seen:
+                return
+            seen.add(key)
+            observations.append({
+                'street': street,
+                'action': normalized_action,
+                'bet_ratio': bet_ratio,
+            })
 
         for entry in source:
             bet_ratio = None
@@ -166,11 +181,7 @@ class OpponentModel:
             pot = entry.get('pot') or entry.get('pot_before')
             if amount is not None and pot:
                 bet_ratio = _safe_ratio(float(amount), float(pot))
-            observations.append({
-                'street': entry.get('street'),
-                'action': entry.get('action'),
-                'bet_ratio': bet_ratio,
-            })
+            append_observation(entry.get('street'), entry.get('action'), bet_ratio)
 
         if previous_actions:
             for entry in previous_actions:
@@ -185,11 +196,7 @@ class OpponentModel:
                 bet_ratio = None
                 if amount is not None and pot:
                     bet_ratio = _safe_ratio(float(amount), float(pot))
-                observations.append({
-                    'street': entry.get('street'),
-                    'action': kind,
-                    'bet_ratio': bet_ratio,
-                })
+                append_observation(entry.get('street'), kind, bet_ratio)
 
         return observations
 

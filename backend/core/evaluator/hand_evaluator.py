@@ -3,12 +3,9 @@ Hand Evaluator Module
 Provides fast poker hand evaluation and ranking
 """
 
-from typing import List, Tuple, Dict, Optional
+from typing import List, Tuple, Dict
 from enum import Enum
-import numpy as np
 from itertools import combinations
-import hashlib
-import json
 
 
 class Rank(Enum):
@@ -65,8 +62,12 @@ class Card:
             rank: Card rank (2-14)
             suit: Card suit ('s', 'h', 'd', 'c')
         """
+        if rank not in range(2, 15):
+            raise ValueError(f"Invalid card rank: {rank}")
+        if suit.lower() not in {'s', 'h', 'd', 'c'}:
+            raise ValueError(f"Invalid card suit: {suit}")
         self.rank = rank
-        self.suit = suit
+        self.suit = suit.lower()
 
     @classmethod
     def from_string(cls, card_str: str) -> 'Card':
@@ -75,6 +76,9 @@ class Card:
         Args:
             card_str: String like 'As', 'Kh', '2d', 'Tc'
         """
+        if not isinstance(card_str, str) or len(card_str) != 2:
+            raise ValueError(f"Invalid card format: {card_str!r}")
+
         rank_char = card_str[0]
         suit_char = card_str[1].lower()
 
@@ -83,7 +87,11 @@ class Card:
             '8': 8, '9': 9, 'T': 10, 'J': 11, 'Q': 12, 'K': 13, 'A': 14
         }
 
-        return cls(rank_map[rank_char.upper()], suit_char)
+        try:
+            rank = rank_map[rank_char.upper()]
+        except KeyError as exc:
+            raise ValueError(f"Invalid card rank: {rank_char}") from exc
+        return cls(rank, suit_char)
 
     def __str__(self):
         return f"{self.RANK_SYMBOLS[self.rank]}{self.suit}"
@@ -260,30 +268,47 @@ class HandEvaluator:
             'flush_draw': 0,
             'straight_draw': 0,
             'two_pair': 0,
-            'trips': 0
+            'trips': 0,
+            'other': 0,
         }
 
-        # Flush draws
-        suits = [card.suit for card in all_cards]
-        for suit in set(suits):
-            if suits.count(suit) == 4:
-                outs['flush_draw'] = 9  # 13 - 4 = 9 remaining
+        if len(hole_cards) != 2 or len(board) not in (3, 4):
+            return outs
 
-        # Straight draws (simplified)
-        ranks = sorted([card.rank for card in all_cards])
-        unique_ranks = sorted(set(ranks))
+        current_rank, current_values = self.evaluate(all_cards)
+        known = set(all_cards)
+        deck = (
+            Card(rank, suit)
+            for rank in range(2, 15)
+            for suit in ('s', 'h', 'd', 'c')
+        )
 
-        # Check for open-ended straight draws
-        for i in range(len(unique_ranks) - 3):
-            if unique_ranks[i+3] - unique_ranks[i] == 3:
-                outs['straight_draw'] = 8  # 4 cards on each end
-                break
+        # Each unseen card is counted once and only when it improves the
+        # hero's best five-card hand. This avoids double-counting combo draws
+        # and reporting draw outs for an already-made straight or flush.
+        for candidate in deck:
+            if candidate in known:
+                continue
+            new_rank, new_values = self.evaluate(all_cards + [candidate])
+            improved = (
+                new_rank.value > current_rank.value
+                or (new_rank == current_rank and new_values > current_values)
+            )
+            if not improved:
+                continue
 
-        # Check for gutshot
-        if outs['straight_draw'] == 0:
-            for i in range(len(unique_ranks) - 3):
-                if unique_ranks[i+3] - unique_ranks[i] == 4:
-                    outs['straight_draw'] = 4  # 4 cards for the gap
-                    break
+            if new_rank == HandRank.FLUSH and current_rank.value < HandRank.FLUSH.value:
+                outs['flush_draw'] += 1
+            elif (
+                new_rank in (HandRank.STRAIGHT, HandRank.STRAIGHT_FLUSH)
+                and current_rank.value < HandRank.STRAIGHT.value
+            ):
+                outs['straight_draw'] += 1
+            elif new_rank == HandRank.THREE_OF_A_KIND:
+                outs['trips'] += 1
+            elif new_rank == HandRank.TWO_PAIR:
+                outs['two_pair'] += 1
+            else:
+                outs['other'] += 1
 
         return outs

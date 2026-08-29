@@ -20,10 +20,10 @@ COPY backend/ ./backend/
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1
-ENV PORT=5000
+ENV PORT=8080
 
 # Expose port
-EXPOSE 5000
+EXPOSE 8080
 
 # Run the application
 CMD ["python", "-m", "backend.api.app"]

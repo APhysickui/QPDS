@@ -3,16 +3,17 @@
 
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-2ea44f.svg)](https://aphysickui.github.io/QPDS/)
 
 QPDS 将量化投资的理性思维引入德州扑克决策制定。系统实时整理底牌、公共牌、底池与筹码信息，基于多因子模型计算关键指标，为玩家提供数据驱动的行动建议和详细解释。前端提供直观的双语交互界面，后端采用 Flask 架构，核心算法模块化设计，便于扩展与复用。
 
 ## 🎯 项目亮点
 - **直观交互界面**：浏览器内直接操作，选择牌面、调整底池筹码与风险偏好，实时查看输入摘要
-- **智能决策引擎**：整合胜率、底池赔率、SPR、听牌概率与位置等多维度指标，输出包含置信度的推荐行动
+- **策略近似引擎**：整合胜率、底池赔率、SPR、听牌概率与位置等指标，输出混合行动频率、盈亏平衡权益和建议稳定性
 - **完整双语支持**：界面、提示与错误信息支持中英文无缝切换
 - **模块化架构**：`backend/core` 分离评估器、因子计算、决策引擎等组件，支持独立调用和测试
 - **对手建模面板**：滑块与输入快速刻画对手激进度、诈唬率、下注尺度，结果面板实时呈现画像与建议
-- **紫调赛场 UI**：前端采用 Shades of Purple 风格配色与扑克牌元素，夜间也能清晰阅读
+- **牌桌终端 UI**：石墨、绿色与红色区分状态和行动，支持桌面与移动端响应式操作
 - **一键启动脚本**：`run.py` 自动管理虚拟环境、依赖安装和服务启动，开箱即用
 
 ## 🏗️ 系统结构
@@ -20,14 +21,11 @@ QPDS 将量化投资的理性思维引入德州扑克决策制定。系统实时
 QPDS/
 ├── backend/
 │   ├── api/                 # Flask 入口与路由
-│   ├── core/                # 牌力评估、权益计算、因子/决策引擎
-│   ├── models/              # 结构体与序列化模型
-│   ├── utils/               # 辅助函数与工具
-│   └── config/              # 配置与常量
+│   └── core/                # 牌力评估、权益计算、因子/决策引擎
 ├── frontend/
 │   ├── index.html           # 纯 HTML/JS 前端界面
-│   └── package.json         # 未来重构 Vue/Vite 的占位配置
-├── data/                    # 示例数据与手牌记录
+│   ├── package.json         # Vite 构建与测试配置
+│   └── tests/               # 静态前端契约测试
 ├── docs/                    # 需求、设计与笔记
 ├── tests/                   # pytest 单元测试
 ├── run.py                   # 快速启动脚本
@@ -61,8 +59,8 @@ python3 run.py
 ```
 
 脚本将自动完成：
-1. 检测并创建虚拟环境 `venv/`
-2. 安装 `requirements.txt` 中的所有依赖
+1. 检测并创建虚拟环境 `venv/`；失效的旧环境会先备份为 `venv.broken-时间戳`
+2. 仅在运行依赖缺失时安装 `requirements.txt`
 3. 启动后端 API 服务（默认监听 http://localhost:8080）
 
 启动完成后，用浏览器打开 `frontend/index.html` 即可开始使用。保持脚本运行窗口打开，按 `Ctrl+C` 可随时停止服务。若页面提示「无法连接后端服务」，点击右上角 `⚙️ API配置` 并填写 `http://localhost:8080` 即可恢复。
@@ -76,7 +74,7 @@ python -m backend.api.app         # 启动后端（默认端口 8080）
 ```
 前端同样通过直接打开 `frontend/index.html` 访问，如遇连接提示可通过 `⚙️ API配置` 指向 `http://localhost:8080`。
 
-> 兼容性提示：原先锁死的 pandas/scipy/numba 等依赖在 Python 3.12+ 上没有可用的预编译包，容易在安装阶段报错。`requirements.txt` 现已精简为 Flask + flask-cors + numpy（1.26+），支持 Python 3.8–3.12。如仍遇安装问题，建议删除旧虚拟环境后重新 `pip install -r requirements.txt`。
+> 兼容性提示：`requirements.txt` 的核心运行依赖为 Flask、flask-cors 与 NumPy。启动脚本不会删除损坏的环境，而会保留备份后重建。
 
 ## ☁️ 部署上线
 - 可以线上尝试下这个系统：https://aphysickui.github.io/QPDS/
@@ -109,8 +107,10 @@ python -m backend.api.app         # 启动后端（默认端口 8080）
 ### 理解系统输出
 系统会告诉你：
 - **推荐行动**：加注/跟注/弃牌等
-- **置信度**：系统对建议的确信程度
-- **期望值**：这个决策的预期盈利
+- **混合频率**：在当前近似模型下各动作的相对权重
+- **建议稳定性**：因素轻微变化时主建议保持不变的启发式评分，不是统计置信度
+- **估算 EV**：基于当前范围、弃牌率和下注尺度假设的估算值
+- **盈亏平衡权益**：继续投入至少需要达到的权益阈值
 - **关键因子**：影响决策的重要数据（胜率、底池赔率等）
 - **对手画像**：激进度、下注压力、心理压强等指标及操作建议，帮助理解对手策略
 
@@ -175,6 +175,24 @@ python -m backend.api.app         # 启动后端（默认端口 8080）
 - **诈唬（Bluff）**：用弱牌下注迫使对手弃牌
 - **半诈唬**：用听牌下注，既可能成牌也可能让对手弃牌
 
+## ♟️ GTO、已求解范围与本项目边界
+
+德州扑克没有一个可以直接套用到所有牌桌的完整“最优策略表”。目前研究结论需要按游戏类型区分：
+
+- **单挑限注德州扑克（HULHE）**：Cepheus 在 2015 年将其“基本弱解”；这意味着其策略在终身尺度上无法被人类显著击败，并不等于枚举了每个状态的唯一动作。
+- **单挑无限注德州扑克（HUNL）**：DeepStack 与 Libratus 达到超人水平，使用持续重求解、抽象和子博弈求解等方法；它们是强大的近似策略，不是完整博弈树的精确 Nash 解。
+- **六人无限注德州扑克**：Pluribus 达到超人水平，但多人非零和博弈更难定义和计算可利用度，也没有被完整求解。
+
+QPDS 当前返回的 `strategy_mode` 是 `heuristic_equilibrium_approximation`。它用蒙特卡罗权益、多因子阈值与动作尺度抽象构造混合频率，**不运行 CFR/子博弈求解器，也不能声称输出 GTO**。`confidence_kind=heuristic_stability` 只描述建议稳定性；权益接口另行返回蒙特卡罗标准误与近似 95% 区间。
+
+主要研究资料：
+
+- Bowling et al., [Heads-up limit hold'em poker is solved](https://doi.org/10.1126/science.1259433), *Science*, 2015.
+- Moravcik et al., [DeepStack: Expert-level artificial intelligence in heads-up no-limit poker](https://doi.org/10.1126/science.aam6960), *Science*, 2017.
+- Brown & Sandholm, [Superhuman AI for heads-up no-limit poker: Libratus beats top professionals](https://doi.org/10.1126/science.aao1733), *Science*, 2018.
+- Brown & Sandholm, [Superhuman AI for multiplayer poker](https://doi.org/10.1126/science.aay2400), *Science*, 2019.
+- Zinkevich et al., [Regret Minimization in Games with Incomplete Information](https://proceedings.neurips.cc/paper/2007/hash/08d98638c6fcd194a4b1e6992063e944-Abstract.html), NeurIPS 2007.
+
 ## 💡 核心功能
 
 ### 前端交互
@@ -186,9 +204,10 @@ python -m backend.api.app         # 启动后端（默认端口 8080）
 
 ### 后端服务
 - `POST /api/get_recommendation`：基于当前局面分析，返回推荐行动、金额、期望值与详细解释
-- `POST /api/get_equity`：针对给定牌面与对手范围进行蒙特卡罗胜率模拟
+- `POST /api/get_equity`：针对给定牌面与对手范围进行蒙特卡罗胜率模拟，并返回迭代数、标准误与近似 95% 区间
 - `GET /health`：服务健康状态检查
 - **完整因子详情**：响应包含所有关键因子明细与对手画像，便于前端展示或第三方系统集成
+- **策略透明字段**：建议响应包含 `action_distribution`、`break_even_equity`、`strategy_mode`、`confidence_kind` 与 `assumptions`
 
 ### 核心因子体系
 | 因子名称 | 含义说明 | 取值范围 | 用途 |
@@ -223,15 +242,15 @@ pytest -k "factor"                   # 运行所有因子相关测试
 pytest -v                           # 详细输出模式
 ```
 
-测试覆盖核心逻辑包括因子引擎、权益计算、决策推理等关键模块。
+测试覆盖牌型/听牌识别、权益与多人平分、缓存隔离、因子引擎、策略输出和 API 输入验证。前端测试锁定多人参数、零值展示、不确定性信息与对话框语义；它们不是完整的端到端浏览器测试。
 
 ## 🛠️ 常见问题
 
-**Q: 依赖安装失败（如 LightGBM 编译错误）**
-A: 脚本会自动升级 pip 并优先安装预编译轮子。如仍有问题，可手动执行：
+**Q: 依赖安装失败或旧虚拟环境无法运行**
+A: 再次运行启动脚本，它会将失效环境备份后重建。也可以手动创建新环境：
 ```bash
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install lightgbm --no-cache-dir
+python3 -m venv venv-new
+venv-new/bin/python -m pip install -r requirements.txt
 ```
 
 **Q: 前端无法获取推荐结果**
@@ -253,6 +272,7 @@ A: 可以先根据直觉拖动滑块，例如激进度 0 表示极度被动，10
 - [x] 多因子计算引擎与决策 REST API
 - [x] 德州扑克游戏规则集成与手册功能
 - [x] 对手建模（滑块调节 + 行为画像 + 心理因子）
+- [x] 移动端响应式输入、多人权益估算与策略近似透明字段
 
 ### 规划中功能 🚧
 - [ ] **手牌历史分析**：解析历史牌局数据，支持回放与复盘
@@ -263,8 +283,8 @@ A: 可以先根据直觉拖动滑块，例如激进度 0 表示极度被动，10
 
 ### 长期愿景 🎯
 - [ ] **机器学习增强**：基于大量手牌数据的策略优化
-- [ ] **移动端支持**：响应式设计与 PWA 适配
-- [ ] **多人对局支持**：扩展至多人桌面决策分析
+- [ ] **求解器基准**：建立小型抽象子博弈，用 CFR/CFR+ 计算可利用度并校准启发式策略
+- [ ] **多人策略模型**：从多人权益估算扩展至位置、行动顺序与独立对手范围建模
 
 ## 📄 许可证
 本项目基于 MIT 协议开源，详情参见 [LICENSE](LICENSE)。

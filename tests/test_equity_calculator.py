@@ -85,6 +85,30 @@ class TestEquityCalculator:
         # AKs should drop well below heads-up equity yet stay above bust-anything ranges
         assert 0.35 < equity < 0.45
 
+    def test_multiway_tie_splits_equity_between_all_players(self):
+        """A board-only royal flush is split across every remaining player."""
+        hero = [Card.from_string('2c'), Card.from_string('3d')]
+        board = [
+            Card.from_string(card)
+            for card in ('As', 'Ks', 'Qs', 'Js', 'Ts')
+        ]
+
+        equity = self.calculator.calculate_equity(
+            hero_cards=hero,
+            board=board,
+            num_opponents=3,
+            iterations=100,
+        )
+
+        assert equity == pytest.approx(0.25)
+
+    def test_cache_key_includes_iterations(self):
+        """A higher precision request must not reuse a lower iteration entry."""
+        hero = [Card.from_string('As'), Card.from_string('Kh')]
+        self.calculator.calculate_equity(hero, iterations=100)
+        self.calculator.calculate_equity(hero, iterations=200)
+        assert len(self.calculator.cache) == 2
+
 
 class TestRange:
     """Test cases for Range parsing"""
@@ -142,6 +166,20 @@ class TestRange:
         # AKs loses 1 combo (AsKs)
         # Total: 16 - 4 = 12
         assert len(hands) == 12
+
+    def test_invalid_range_token_is_rejected(self):
+        with pytest.raises(ValueError, match='Invalid range token'):
+            Range('AA,ZZ')
+
+    def test_equity_calculation_does_not_mutate_range(self):
+        range_obj = Range('AA,KK,AKs')
+        original_hands = set(range_obj.get_hands())
+        EquityCalculator().calculate_equity(
+            hero_cards=[Card.from_string('As'), Card.from_string('Qh')],
+            villain_range=range_obj,
+            iterations=100,
+        )
+        assert range_obj.get_hands() == original_hands
 
 
 if __name__ == '__main__':

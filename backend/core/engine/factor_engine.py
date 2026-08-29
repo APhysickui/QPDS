@@ -51,6 +51,8 @@ class GameState:
     num_opponents: int = 1
     villain_range: Optional[Range] = None
     previous_actions: List[Dict] = None
+    hero_invested: float = 0.0
+    villain_invested: float = 0.0
 
 
 @dataclass
@@ -207,7 +209,7 @@ class FactorEngine:
         )
 
         # Meta factors
-        pot_commitment = self._calculate_pot_commitment(game_state, effective_stack)
+        pot_commitment = self._calculate_pot_commitment(game_state)
 
         return Factors(
             hand_strength=hand_strength,
@@ -312,13 +314,20 @@ class FactorEngine:
 
     def _calculate_position_factor(self, game_state: GameState) -> float:
         """Calculate position advantage factor"""
+        if game_state.num_opponents == 1:
+            # Heads-up exception: BTN posts the small blind and acts first
+            # preflop, while BB acts first on every postflop street.
+            if game_state.hero_position == Position.BTN:
+                return 0.45 if game_state.street == Street.PREFLOP else 1.0
+            if game_state.hero_position == Position.BB:
+                return 0.7 if game_state.street == Street.PREFLOP else 0.1
+
         # Normalize position to 0-1 (BTN=1, UTG=0)
         if game_state.hero_position in [Position.SB, Position.BB]:
             # Blinds act last preflop but first postflop
             if game_state.street == Street.PREFLOP:
-                return 0.5
-            else:
-                return 0.1
+                return 0.35 if game_state.hero_position == Position.SB else 0.65
+            return 0.05 if game_state.hero_position == Position.SB else 0.15
 
         # Map position value to 0-1 range
         pos_value = game_state.hero_position.value
@@ -475,16 +484,12 @@ class FactorEngine:
     def _calculate_pot_commitment(
         self,
         game_state: GameState,
-        effective_stack: float
     ) -> float:
-        """Calculate how pot-committed we are"""
-        total_investment = game_state.hero_stack - effective_stack
-        total_pot = game_state.pot_size + total_investment
-
-        if total_pot == 0:
+        """Return the fraction of the hero's starting stack already invested."""
+        starting_stack = game_state.hero_stack + game_state.hero_invested
+        if starting_stack <= 0:
             return 0
-
-        return min(1.0, total_investment / total_pot)
+        return min(1.0, max(0.0, game_state.hero_invested / starting_stack))
 
     def get_latest_opponent_profile(self) -> Optional[OpponentInsights]:
         """Expose cached opponent insight for downstream consumers."""

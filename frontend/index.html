@@ -881,6 +881,14 @@
             letter-spacing: 0.04em;
         }
 
+        .field-help {
+            min-height: 2.7em;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            line-height: 1.45;
+            letter-spacing: 0;
+        }
+
         input[type="number"],
         input[type="text"],
         select {
@@ -1905,9 +1913,277 @@
                 grid-template-columns: 1fr;
             }
         }
+
+        /* Dealer terminal: keep the poker identity while prioritising repeated use. */
+        :root {
+            --bg-primary: #0b1110;
+            --bg-secondary: #101816;
+            --bg-tertiary: #070b0a;
+            --accent-purple: #3fd49a;
+            --accent-cyan: #8bd8bf;
+            --accent-pink: #e56b67;
+            --accent-gold: #d5b45f;
+            --text-primary: #f3f6f4;
+            --text-secondary: #c3d0ca;
+            --text-muted: #91a49b;
+            --panel-border: rgba(139, 216, 191, 0.24);
+            --panel-bg: rgba(13, 22, 19, 0.96);
+        }
+
+        body {
+            background: #0b1110;
+        }
+
+        body::before,
+        body::after,
+        .header-art {
+            display: none;
+        }
+
+        .app-header,
+        .panel,
+        .analysis-panel {
+            border-radius: 8px;
+            background: rgba(13, 22, 19, 0.97);
+            border-color: rgba(139, 216, 191, 0.22);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.28);
+        }
+
+        .app-header::after,
+        .panel::after {
+            display: none;
+        }
+
+        .layout {
+            grid-template-columns: minmax(620px, 1.75fr) minmax(320px, 0.75fr);
+            grid-template-areas: 'main side';
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+
+        #lessonPanel {
+            display: none;
+        }
+
+        .analysis-panel {
+            top: 16px;
+            min-width: 0;
+        }
+
+        .analysis-overview,
+        .overview-card,
+        .overview-actions {
+            min-width: 0;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .overview-card {
+            flex: 1 1 100%;
+            background: rgba(8, 17, 14, 0.82);
+            border-color: rgba(139, 216, 191, 0.2);
+            border-radius: 8px;
+            box-shadow: none;
+        }
+
+        .badge-row .card-badge {
+            background: rgba(20, 34, 29, 0.94);
+            border-color: rgba(139, 216, 191, 0.2);
+            border-radius: 6px;
+        }
+
+        .overview-button {
+            background: rgba(16, 29, 25, 0.96);
+            border-color: rgba(139, 216, 191, 0.22);
+            border-radius: 6px;
+        }
+
+        .overview-button:hover {
+            background: rgba(22, 42, 35, 0.98);
+            border-color: rgba(139, 216, 191, 0.48);
+        }
+
+        .api-status {
+            max-width: 320px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .strategy-snapshot {
+            display: none;
+            gap: 14px;
+            padding: 16px;
+            border: 1px solid rgba(139, 216, 191, 0.18);
+            border-radius: 8px;
+            background: rgba(6, 13, 11, 0.72);
+        }
+
+        .strategy-snapshot.active {
+            display: grid;
+        }
+
+        .strategy-meta {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .strategy-meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 10px;
+            border-left: 3px solid var(--accent-gold);
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .strategy-meta-item span,
+        .strategy-note {
+            color: var(--text-muted);
+            font-size: 0.76rem;
+        }
+
+        .strategy-distribution {
+            display: grid;
+            gap: 9px;
+        }
+
+        .strategy-action-row {
+            display: grid;
+            grid-template-columns: 64px minmax(0, 1fr) 48px;
+            gap: 9px;
+            align-items: center;
+            font-size: 0.78rem;
+        }
+
+        .strategy-action-track {
+            height: 7px;
+            overflow: hidden;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .strategy-action-fill {
+            height: 100%;
+            background: var(--accent-purple);
+        }
+
+        .assumption-list {
+            display: grid;
+            gap: 8px;
+            padding-left: 18px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        .skip-link {
+            position: fixed;
+            top: 8px;
+            left: 8px;
+            z-index: 2000;
+            padding: 10px 14px;
+            transform: translateY(-160%);
+            background: #f3f6f4;
+            color: #07100d;
+            border-radius: 4px;
+        }
+
+        .skip-link:focus {
+            transform: translateY(0);
+        }
+
+        :focus-visible {
+            outline: 3px solid var(--accent-gold);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 960px) {
+            .layout {
+                grid-template-columns: 1fr;
+                grid-template-areas: 'main' 'side';
+            }
+
+            .analysis-panel {
+                position: relative;
+                top: auto;
+                max-height: none;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .app {
+                padding: 0 0 96px;
+            }
+
+            .app-header {
+                padding: 16px;
+            }
+
+            .header-buttons {
+                width: 100%;
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 8px;
+            }
+
+            .header-buttons button {
+                min-width: 0;
+                padding: 10px 8px;
+                border-radius: 6px;
+                white-space: normal;
+            }
+
+            .api-status {
+                grid-column: 1 / -1;
+                max-width: 100%;
+                font-size: 0.72rem;
+            }
+
+            .panel,
+            .analysis-panel {
+                padding: 16px;
+            }
+
+            .button-group {
+                position: sticky;
+                bottom: 8px;
+                z-index: 40;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                padding: 8px;
+                background: rgba(7, 11, 10, 0.96);
+                border: 1px solid var(--panel-border);
+                border-radius: 8px;
+            }
+
+            .button-group button {
+                min-height: 48px;
+            }
+
+            .button-group .ghost {
+                grid-column: 1 / -1;
+            }
+
+            .strategy-meta {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
     </style>
 </head>
 <body>
+    <a class="skip-link" href="#mainContent" data-i18n="buttons.skip">跳到牌局输入</a>
     <div class="app">
         <header class="app-header">
             <div class="title-block">
@@ -1928,7 +2204,7 @@
             </div>
         </header>
 
-        <div class="layout">
+        <main class="layout" id="mainContent" tabindex="-1">
             <section class="panel" id="lessonPanel">
                 <h2 data-i18n="lesson.heading">无限注德州扑克：规则速览</h2>
 
@@ -2071,6 +2347,7 @@
                         <label class="field-label">
                             <span data-i18n="fields.position">你的位置</span>
                             <select id="positionSelect"></select>
+                            <small class="field-help" id="positionHint"></small>
                         </label>
                         <label class="field-label">
                             <span data-i18n="fields.villainRange">对手范围</span>
@@ -2087,7 +2364,7 @@
 
                     <div class="slider-row">
                         <span data-i18n="risk.conservative">保守</span>
-                        <input type="range" id="riskSlider" min="0" max="10" value="5">
+                        <input type="range" id="riskSlider" min="0" max="10" value="5" aria-label="Risk preference">
                         <span data-i18n="risk.aggressive">激进</span>
                         <strong id="riskValue">5</strong>
                     </div>
@@ -2099,7 +2376,7 @@
                     <button id="resetButton" class="ghost" data-i18n="buttons.reset">重置牌面</button>
                 </div>
 
-                <div class="error-box" id="errorBox"></div>
+                <div class="error-box" id="errorBox" role="alert" aria-live="assertive"></div>
             </section>
             <section class="analysis-panel" id="analysisPanel">
                 <div class="loading" id="loading">
@@ -2132,6 +2409,21 @@
                     </div>
                 </div>
 
+                <div class="strategy-snapshot" id="strategySnapshot" aria-live="polite">
+                    <div class="strategy-meta">
+                        <div class="strategy-meta-item">
+                            <span data-i18n="result.breakEven">盈亏平衡权益</span>
+                            <strong id="breakEvenValue">-</strong>
+                        </div>
+                        <div class="strategy-meta-item">
+                            <span data-i18n="result.model">策略模型</span>
+                            <strong id="strategyModelValue" data-i18n="result.approximation">范围假设下的近似策略</strong>
+                        </div>
+                    </div>
+                    <div class="strategy-distribution" id="strategyDistribution"></div>
+                    <p class="strategy-note" data-i18n="result.approximationNote">动作频率用于表达策略混合，不代表完整无限注德州已被精确求解。</p>
+                </div>
+
                 <div class="analysis-overview">
                     <div class="overview-card">
                         <div class="overview-title" data-i18n="analysis.quick.cards">牌面概览</div>
@@ -2159,14 +2451,14 @@
                     </div>
                 </div>
             </section>
-        </div>
+        </main>
     </div>
 
-    <div class="modal-overlay" id="analysisSummaryModal">
+    <div class="modal-overlay" id="analysisSummaryModal" role="dialog" aria-modal="true" aria-labelledby="analysisSummaryTitle">
         <div class="modal-content wide">
             <div class="modal-header">
-                <h2 class="modal-title" data-i18n="analysisModal.summaryTitle">当前输入概览</h2>
-                <button class="modal-close" id="closeAnalysisSummary">&times;</button>
+                <h2 class="modal-title" id="analysisSummaryTitle" data-i18n="analysisModal.summaryTitle">当前输入概览</h2>
+                <button class="modal-close" id="closeAnalysisSummary" aria-label="Close">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="analysis-box">
@@ -2177,16 +2469,20 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="analysisStrategyModal">
+    <div class="modal-overlay" id="analysisStrategyModal" role="dialog" aria-modal="true" aria-labelledby="analysisStrategyTitle">
         <div class="modal-content wide">
             <div class="modal-header">
-                <h2 class="modal-title" data-i18n="analysisModal.strategyTitle">策略解读</h2>
-                <button class="modal-close" id="closeAnalysisStrategy">&times;</button>
+                <h2 class="modal-title" id="analysisStrategyTitle" data-i18n="analysisModal.strategyTitle">策略解读</h2>
+                <button class="modal-close" id="closeAnalysisStrategy" aria-label="Close">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="analysis-box">
                     <div class="analysis-box-title" data-i18n="analysis.explanation">策略解读</div>
                     <div class="explanation-box" id="explanationBox" style="display: none;"></div>
+                </div>
+                <div class="analysis-box">
+                    <div class="analysis-box-title" data-i18n="result.assumptions">模型假设与边界</div>
+                    <ul class="assumption-list" id="strategyAssumptions"></ul>
                 </div>
                 <div class="analysis-box">
                     <div class="analysis-box-title" data-i18n="factors.heading">关键因子</div>
@@ -2196,11 +2492,11 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="analysisOpponentModal">
+    <div class="modal-overlay" id="analysisOpponentModal" role="dialog" aria-modal="true" aria-labelledby="analysisOpponentTitle">
         <div class="modal-content wide">
             <div class="modal-header">
-                <h2 class="modal-title" data-i18n="analysisModal.opponentTitle">对手画像洞察</h2>
-                <button class="modal-close" id="closeAnalysisOpponent">&times;</button>
+                <h2 class="modal-title" id="analysisOpponentTitle" data-i18n="analysisModal.opponentTitle">对手画像洞察</h2>
+                <button class="modal-close" id="closeAnalysisOpponent" aria-label="Close">&times;</button>
             </div>
             <div class="modal-body">
                 <div class="analysis-box">
@@ -2240,11 +2536,11 @@
     </div>
 
     <!-- 游戏手册模态框 -->
-    <div class="modal-overlay" id="gameManualModal">
+    <div class="modal-overlay" id="gameManualModal" role="dialog" aria-modal="true" aria-labelledby="gameManualTitle">
         <div class="modal-content">
             <div class="modal-header">
-                <h2 class="modal-title" data-i18n="manual.title">德州扑克游戏手册</h2>
-                <button class="modal-close" id="closeManualBtn">&times;</button>
+                <h2 class="modal-title" id="gameManualTitle" data-i18n="manual.title">德州扑克游戏手册</h2>
+                <button class="modal-close" id="closeManualBtn" aria-label="Close">&times;</button>
             </div>
 
             <div class="manual-section">
@@ -2323,6 +2619,17 @@
             <div class="manual-section">
                 <h3 data-i18n="manual.positions">位置详解</h3>
                 <p data-i18n="manual.positionsIntro">在德州扑克中，你相对于庄家按钮的位置决定了行动顺序，是影响策略的关键因素：</p>
+
+                <div class="position-tips">
+                    <h4 data-i18n="manual.orbitTitle">先看懂一圈怎么轮</h4>
+                    <ol>
+                        <li data-i18n="manual.orbit1">先找庄家按钮 D；它不是固定玩家，每局结束后按发牌方向移动一位。</li>
+                        <li data-i18n="manual.orbit2">按钮后的两位依次是小盲 SB、大盲 BB；大盲后的第一位是翻前最先行动的 UTG。</li>
+                        <li data-i18n="manual.orbit3">从按钮往前倒数依次是 CO、HJ、LJ；人数少时，较远的位置名称会自然消失。</li>
+                        <li data-i18n="manual.orbit4">平常说“坐一圈”，就是让每个人各当一次庄家；同一个玩家每局的位置都会变化。</li>
+                        <li data-i18n="manual.orbit5">两人单挑是例外：庄家同时是小盲，翻前先行动、翻后后行动。</li>
+                    </ol>
+                </div>
 
                 <div class="position-categories">
                     <div class="position-category">
@@ -2433,11 +2740,11 @@
         </div>
     </div>
 
-    <div class="modal-overlay" id="opponentModal">
+    <div class="modal-overlay" id="opponentModal" role="dialog" aria-modal="true" aria-labelledby="opponentModalTitle">
         <div class="modal-content compact">
             <div class="modal-header">
-                <h2 class="modal-title" data-i18n="opponentModal.title">对手画像配置</h2>
-                <button class="modal-close" id="closeOpponentModal">&times;</button>
+                <h2 class="modal-title" id="opponentModalTitle" data-i18n="opponentModal.title">对手画像配置</h2>
+                <button class="modal-close" id="closeOpponentModal" aria-label="Close">&times;</button>
             </div>
 
             <div class="modal-body">
@@ -2450,7 +2757,7 @@
                             </div>
                             <div class="metric-scale">
                                 <small data-i18n="opponent.aggression.low">被动</small>
-                                <input type="range" id="opAggressionInput" min="0" max="10" value="6">
+                                <input type="range" id="opAggressionInput" min="0" max="10" value="6" aria-label="Opponent aggression">
                                 <small data-i18n="opponent.aggression.high">激进</small>
                             </div>
                         </div>
@@ -2461,7 +2768,7 @@
                             </div>
                             <div class="metric-scale">
                                 <small data-i18n="opponent.tightness.wide">宽松</small>
-                                <input type="range" id="opTightnessInput" min="0" max="10" value="5">
+                                <input type="range" id="opTightnessInput" min="0" max="10" value="5" aria-label="Opponent range tightness">
                                 <small data-i18n="opponent.tightness.narrow">紧实</small>
                             </div>
                         </div>
@@ -2472,7 +2779,7 @@
                             </div>
                             <div class="metric-scale">
                                 <small data-i18n="opponent.bluff.low">罕见</small>
-                                <input type="range" id="opBluffInput" min="0" max="10" value="3">
+                                <input type="range" id="opBluffInput" min="0" max="10" value="3" aria-label="Opponent bluff frequency">
                                 <small data-i18n="opponent.bluff.high">频繁</small>
                             </div>
                         </div>
@@ -2483,7 +2790,7 @@
                             </div>
                             <div class="metric-scale">
                                 <small data-i18n="opponent.confidence.low">犹豫</small>
-                                <input type="range" id="opConfidenceInput" min="0" max="10" value="6">
+                                <input type="range" id="opConfidenceInput" min="0" max="10" value="6" aria-label="Opponent table confidence">
                                 <small data-i18n="opponent.confidence.high">自信</small>
                             </div>
                         </div>
@@ -2494,7 +2801,7 @@
                             </div>
                             <div class="metric-scale">
                                 <small data-i18n="opponent.tilt.calm">冷静</small>
-                                <input type="range" id="opTiltInput" min="0" max="10" value="4">
+                                <input type="range" id="opTiltInput" min="0" max="10" value="4" aria-label="Opponent emotional tilt">
                                 <small data-i18n="opponent.tilt.hot">接近失控</small>
                             </div>
                         </div>
@@ -2502,30 +2809,30 @@
                     <div class="detail-column">
                         <div class="metric-group metric-field">
                             <span data-i18n="opponent.bet.label">最近下注占底池%</span>
-                            <input type="number" id="opBetPctInput" min="0" max="400" step="1" value="65" data-i18n-placeholder="opponent.bet.placeholder" placeholder="例如 70">
+                            <input type="number" id="opBetPctInput" min="0" max="400" step="1" value="65" data-i18n-placeholder="opponent.bet.placeholder" placeholder="例如 70" aria-label="Latest bet percentage of pot">
                         </div>
                         <div class="metric-group metric-action">
                             <span data-i18n="opponent.action.label">最近动作</span>
                             <div class="action-grid">
-                                <select id="opActionStreet">
+                                <select id="opActionStreet" aria-label="Latest action street">
                                     <option value="PREFLOP" data-i18n="streets.PREFLOP">翻前 (Preflop)</option>
                                     <option value="FLOP" data-i18n="streets.FLOP">翻牌圈 (Flop)</option>
                                     <option value="TURN" data-i18n="streets.TURN">转牌圈 (Turn)</option>
                                     <option value="RIVER" data-i18n="streets.RIVER">河牌圈 (River)</option>
                                 </select>
-                                <select id="opActionType">
+                                <select id="opActionType" aria-label="Latest action type">
                                     <option value="bet" data-i18n="opponent.action.bet">下注</option>
                                     <option value="raise" data-i18n="opponent.action.raise">加注</option>
                                     <option value="call" data-i18n="opponent.action.call">跟注</option>
                                     <option value="check" data-i18n="opponent.action.check">过牌</option>
                                 </select>
-                                <input type="number" id="opActionAmount" min="0" step="0.01" data-i18n-placeholder="opponent.action.amount" placeholder="例如 80">
-                                <input type="number" id="opActionPot" min="0" step="0.01" data-i18n-placeholder="opponent.action.pot" placeholder="行动前底池">
+                                <input type="number" id="opActionAmount" min="0" step="0.01" data-i18n-placeholder="opponent.action.amount" placeholder="例如 80" aria-label="Latest action amount">
+                                <input type="number" id="opActionPot" min="0" step="0.01" data-i18n-placeholder="opponent.action.pot" placeholder="行动前底池" aria-label="Pot before latest action">
                             </div>
                         </div>
                         <div class="metric-group metric-notes">
                             <span data-i18n="opponent.notes.label">额外备注</span>
-                            <textarea id="opNotesInput" data-i18n-placeholder="opponent.notes.placeholder" placeholder="例如：翻牌圈持续下注，河牌趋于紧凶"></textarea>
+                            <textarea id="opNotesInput" data-i18n-placeholder="opponent.notes.placeholder" placeholder="例如：翻牌圈持续下注，河牌趋于紧凶" aria-label="Opponent notes"></textarea>
                         </div>
                     </div>
                 </div>
@@ -2538,6 +2845,18 @@
         </div>
     </div>
 
+    <script type="application/json" id="positionModelData">
+        {
+            "2": ["BTN", "BB"],
+            "3": ["BTN", "SB", "BB"],
+            "4": ["CO", "BTN", "SB", "BB"],
+            "5": ["UTG", "CO", "BTN", "SB", "BB"],
+            "6": ["UTG", "HJ", "CO", "BTN", "SB", "BB"],
+            "7": ["UTG", "LJ", "HJ", "CO", "BTN", "SB", "BB"],
+            "8": ["UTG", "UTG1", "LJ", "HJ", "CO", "BTN", "SB", "BB"],
+            "9": ["UTG", "UTG1", "MP1", "LJ", "HJ", "CO", "BTN", "SB", "BB"]
+        }
+    </script>
     <script>
         const API_STORAGE_KEY = 'qpds.apiBaseUrl';
         const API_QUERY_PARAM = 'api';
@@ -2611,6 +2930,10 @@
         let resultBanner;
         let explanationBox;
         let factorsGrid;
+        let strategySnapshot;
+        let strategyDistribution;
+        let strategyAssumptions;
+        let breakEvenValue;
         let errorBox;
         let summaryGrid;
         let opponentInsightsPanel;
@@ -2732,6 +3055,10 @@
                     position: 'Your Position',
                     villainRange: 'Villain Range'
                 },
+                positionHelp: {
+                    headsUp: 'Heads-up: the dealer is also the small blind. The button alternates every hand.',
+                    standard: '{players}-handed: after the dealer come SB and BB; the button moves one seat every hand.'
+                },
                 summary: {
                     heading: 'Current Inputs',
                     items: {
@@ -2763,7 +3090,8 @@
                     reset: 'Reset Cards',
                     gameManual: '🃏 Game Manual',
                     apiConfig: '⚙️ API',
-                    opponentConfig: 'Opponent Model'
+                    opponentConfig: 'Opponent Model',
+                    skip: 'Skip to game input'
                 },
                 opponent: {
                     heading: 'Opponent Model',
@@ -2859,8 +3187,19 @@
                 loading: 'Crunching the hand for you...',
                 result: {
                     action: 'Recommended Action',
-                    confidence: 'Confidence',
-                    ev: 'Expected Value'
+                    confidence: 'Decision Stability',
+                    ev: 'Estimated EV',
+                    breakEven: 'Break-even Equity',
+                    model: 'Strategy Model',
+                    approximation: 'Range-based approximation',
+                    approximationNote: 'Frequencies express a mixed-strategy approximation; they do not imply that full no-limit hold’em is exactly solved.',
+                    assumptions: 'Model Assumptions & Limits',
+                    assumptionItems: [
+                        'Opponent cards follow the selected range, or a uniform random range when empty.',
+                        'Bet sizes are abstracted rather than solved over the full game tree.',
+                        'Fold equity and future betting are heuristic estimates.',
+                        'This is not an exact Nash-equilibrium solution.'
+                    ]
                 },
                 factors: {
                     heading: 'Key Factors',
@@ -2934,6 +3273,12 @@
                     drawsDesc: 'Hands that need specific cards to improve',
                     positions: 'Position Guide',
                     positionsIntro: 'In Texas Hold\'em, your position relative to the dealer button determines action order and is crucial for strategy:',
+                    orbitTitle: 'How one orbit works',
+                    orbit1: 'Find the dealer button D first. It moves one seat in the dealing direction after every hand.',
+                    orbit2: 'The next two seats are SB and BB. The first seat after the big blind is UTG and acts first preflop.',
+                    orbit3: 'Counting backward from the button gives CO, HJ, then LJ. Short-handed tables omit the farther positions.',
+                    orbit4: 'One orbit means everyone serves as dealer once; the same player changes position every hand.',
+                    orbit5: 'Heads-up is the exception: the dealer is also the small blind, acting first preflop and last post-flop.',
                     earlyPositions: 'Early Position - Act First',
                     utg: 'UTG (Under the Gun)',
                     utgDesc: 'First to act preflop, least information, need strongest hands',
@@ -3058,6 +3403,10 @@
                     position: '你的位置',
                     villainRange: '对手范围'
                 },
+                positionHelp: {
+                    headsUp: '两人桌：庄家同时是小盲；每局结束后庄家按钮换到另一人。',
+                    standard: '{players} 人桌：庄家后依次是小盲、大盲；每局结束按钮顺移一位。'
+                },
                 summary: {
                     heading: '当前输入概览',
                     items: {
@@ -3089,7 +3438,8 @@
                     reset: '重置牌面',
                     gameManual: '🃏 游戏手册',
                     apiConfig: '⚙️ API配置',
-                    opponentConfig: '配置对手画像'
+                    opponentConfig: '配置对手画像',
+                    skip: '跳到牌局输入'
                 },
                 opponent: {
                     heading: '对手建模',
@@ -3185,8 +3535,19 @@
                 loading: '正在为你量化牌局...',
                 result: {
                     action: '推荐行动',
-                    confidence: '置信度',
-                    ev: '期望值'
+                    confidence: '建议稳定性',
+                    ev: '估算 EV',
+                    breakEven: '盈亏平衡权益',
+                    model: '策略模型',
+                    approximation: '范围假设下的近似策略',
+                    approximationNote: '动作频率用于表达混合策略近似，不代表完整无限注德州已经被精确求解。',
+                    assumptions: '模型假设与边界',
+                    assumptionItems: [
+                        '对手底牌服从所填范围；留空时按均匀随机底牌处理。',
+                        '下注尺度经过抽象，并未遍历完整博弈树。',
+                        '弃牌率与未来下注来自启发式估计。',
+                        '结果不是精确纳什均衡解。'
+                    ]
                 },
                 factors: {
                     heading: '关键因子',
@@ -3260,6 +3621,12 @@
                     drawsDesc: '需要特定牌才能成牌的牌型',
                     positions: '位置详解',
                     positionsIntro: '在德州扑克中，你相对于庄家按钮的位置决定了行动顺序，是影响策略的关键因素：',
+                    orbitTitle: '先看懂一圈怎么轮',
+                    orbit1: '先找庄家按钮 D；它不是固定玩家，每局结束后按发牌方向移动一位。',
+                    orbit2: '按钮后的两位依次是小盲 SB、大盲 BB；大盲后的第一位是翻前最先行动的 UTG。',
+                    orbit3: '从按钮往前倒数依次是 CO、HJ、LJ；人数少时，较远的位置名称会自然消失。',
+                    orbit4: '平常说“坐一圈”，就是让每个人各当一次庄家；同一个玩家每局的位置都会变化。',
+                    orbit5: '两人单挑是例外：庄家同时是小盲，翻前先行动、翻后后行动。',
                     earlyPositions: '前位（Early Position）- 最先行动',
                     utg: 'UTG（枪口位）',
                     utgDesc: '翻前第一个行动，信息最少，需要最强的牌',
@@ -3315,19 +3682,23 @@
         };
 
         const positionLabels = {
-            BTN: { en: 'Button (BTN)', zh: '按钮位 (BTN)' },
-            CO: { en: 'Cutoff (CO)', zh: '截断位 (CO)' },
-            HJ: { en: 'Hijack (HJ)', zh: '劫持位 (HJ)' },
-            LJ: { en: 'Lojack (LJ)', zh: '劫匪位 (LJ)' },
-            MP3: { en: 'Middle Position 3', zh: '中间位3' },
-            MP2: { en: 'Middle Position 2', zh: '中间位2' },
-            MP1: { en: 'Middle Position 1', zh: '中间位1' },
-            UTG2: { en: 'UTG +2', zh: '枪口+2' },
-            UTG1: { en: 'UTG +1', zh: '枪口+1' },
-            UTG: { en: 'Under the Gun (UTG)', zh: '枪口位 (UTG)' },
-            SB: { en: 'Small Blind (SB)', zh: '小盲位 (SB)' },
-            BB: { en: 'Big Blind (BB)', zh: '大盲位 (BB)' }
+            BTN: { en: 'Dealer button (BTN)', zh: '庄家按钮位（BTN）' },
+            CO: { en: 'One before button (CO)', zh: '按钮前一位（CO）' },
+            HJ: { en: 'Two before button (HJ)', zh: '按钮前两位（HJ）' },
+            LJ: { en: 'Three before button (LJ)', zh: '按钮前三位（LJ）' },
+            MP3: { en: 'Middle position 3 (MP3)', zh: '中间位 3（MP3）' },
+            MP2: { en: 'Middle position 2 (MP2)', zh: '中间位 2（MP2）' },
+            MP1: { en: 'Middle position (MP)', zh: '中间位（MP）' },
+            UTG2: { en: 'Third to act (UTG+2)', zh: '翻前第三位行动（UTG+2）' },
+            UTG1: { en: 'Second to act (UTG+1)', zh: '翻前第二位行动（UTG+1）' },
+            UTG: { en: 'First to act preflop (UTG)', zh: '翻前第一位行动（UTG）' },
+            SB: { en: 'Small blind (SB)', zh: '小盲位（SB）' },
+            BB: { en: 'Big blind (BB)', zh: '大盲位（BB）' }
         };
+
+        const positionsByPlayerCount = Object.freeze(
+            JSON.parse(document.getElementById('positionModelData').textContent)
+        );
 
         const streetBoardCounts = {
             PREFLOP: 0,
@@ -3427,6 +3798,10 @@
             resultBanner = document.getElementById('resultBanner');
             explanationBox = document.getElementById('explanationBox');
             factorsGrid = document.getElementById('factorsGrid');
+            strategySnapshot = document.getElementById('strategySnapshot');
+            strategyDistribution = document.getElementById('strategyDistribution');
+            strategyAssumptions = document.getElementById('strategyAssumptions');
+            breakEvenValue = document.getElementById('breakEvenValue');
             errorBox = document.getElementById('errorBox');
             summaryGrid = document.getElementById('summaryGrid');
             numOpponentsInput = document.getElementById('numOpponentsInput');
@@ -3682,6 +4057,53 @@
             return cursor;
         }
 
+        function getPlayerCount() {
+            return Math.max(2, Math.min(9, Math.round(Number(state.numOpponents) || 1) + 1));
+        }
+
+        function getAvailablePositions() {
+            return positionsByPlayerCount[getPlayerCount()];
+        }
+
+        function selectAvailablePosition(preferredPosition) {
+            const positions = getAvailablePositions();
+            if (positions.includes(preferredPosition)) {
+                return preferredPosition;
+            }
+            return positions.includes('BTN') ? 'BTN' : positions[0];
+        }
+
+        function getPositionLabel(position, playerCount = getPlayerCount()) {
+            if (playerCount === 2 && position === 'BTN') {
+                return state.language === 'zh'
+                    ? '庄家 / 小盲（BTN / SB）'
+                    : 'Dealer / Small Blind (BTN / SB)';
+            }
+            return positionLabels[position]?.[state.language] || position;
+        }
+
+        function renderPositionSelect(preferredPosition = state.position) {
+            const playerCount = getPlayerCount();
+            const availablePositions = getAvailablePositions();
+            const nextPosition = selectAvailablePosition(preferredPosition);
+
+            positionSelect.innerHTML = '';
+            availablePositions.forEach(value => {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = getPositionLabel(value, playerCount);
+                option.selected = value === nextPosition;
+                positionSelect.appendChild(option);
+            });
+
+            state.position = nextPosition;
+            const hint = document.getElementById('positionHint');
+            if (hint) {
+                const key = playerCount === 2 ? 'positionHelp.headsUp' : 'positionHelp.standard';
+                hint.textContent = t(key).replace('{players}', playerCount);
+            }
+        }
+
         function translatePage() {
             document.documentElement.lang = state.language;
             document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -3709,18 +4131,7 @@
                 }
             });
 
-            // Rebuild position select options
-            const selected = positionSelect.value;
-            positionSelect.innerHTML = '';
-            Object.entries(positionLabels).forEach(([value, labels]) => {
-                const option = document.createElement('option');
-                option.value = value;
-                option.textContent = labels[state.language];
-                if (value === selected) {
-                    option.selected = true;
-                }
-                positionSelect.appendChild(option);
-            });
+            renderPositionSelect(positionSelect.value || state.position);
 
             langToggle.textContent = state.language === 'en' ? '中文' : 'English';
 
@@ -3842,12 +4253,18 @@
         }
 
         function createSlotElement(type, index, cardCode) {
-            const slot = document.createElement('div');
+            const slot = document.createElement('button');
+            slot.type = 'button';
             slot.className = 'card-slot';
             slot.dataset.type = type;
             slot.dataset.index = index;
             const disabled = type === 'board' && index >= streetBoardCounts[state.street];
             slot.dataset.disabled = disabled ? 'true' : 'false';
+            slot.disabled = disabled;
+            slot.setAttribute(
+                'aria-label',
+                `${type === 'hero' ? 'Hole card' : 'Board card'} ${index + 1}${cardCode ? `: ${cardCode.toUpperCase()}` : ''}`
+            );
             if (disabled) {
                 return slot;
             }
@@ -3862,13 +4279,10 @@
                 slot.textContent = cardCode.toUpperCase();
                 slot.appendChild(label);
 
-                const tag = document.createElement('div');
+                const tag = document.createElement('span');
                 tag.className = 'remove-tag';
                 tag.textContent = '✕';
-                tag.addEventListener('click', (event) => {
-                    event.stopPropagation();
-                    clearSlot(type, index);
-                });
+                tag.setAttribute('aria-hidden', 'true');
                 slot.appendChild(tag);
             } else {
                 slot.dataset.filled = 'false';
@@ -4090,11 +4504,6 @@
                 tilt: state.opponent.tilt
             };
 
-            const observation = buildOpponentObservationPayload();
-            if (observation) {
-                stats.observations = [observation];
-            }
-
             if (state.opponent.notes && state.opponent.notes.trim()) {
                 stats.notes = state.opponent.notes.trim();
             }
@@ -4130,7 +4539,7 @@
                 position: positionSelect.value,
                 street: state.street,
                 villain_range: document.getElementById('rangeInput').value || null,
-                risk_preference: parseFloat(riskSlider.value) || 5,
+                risk_preference: Number(riskSlider.value),
                 num_opponents: state.numOpponents,
                 opponent_stats: opponentStats
             };
@@ -4145,6 +4554,7 @@
         function showLoading() {
             loadingIndicator.classList.add('active');
             resultBanner.style.display = 'none';
+            strategySnapshot.classList.remove('active');
             explanationBox.style.display = 'none';
             factorsGrid.innerHTML = '';
         }
@@ -4155,6 +4565,9 @@
 
         function clearResult() {
             resultBanner.style.display = 'none';
+            strategySnapshot.classList.remove('active');
+            strategyDistribution.innerHTML = '';
+            strategyAssumptions.innerHTML = '';
             explanationBox.style.display = 'none';
             factorsGrid.innerHTML = '';
             confidenceValue.textContent = '-';
@@ -4415,7 +4828,7 @@
                 { key: 'heroStack', value: formatChips(getNumericValue('heroStackInput')) },
                 { key: 'villainStack', value: formatChips(getNumericValue('villainStackInput')) },
                 { key: 'street', value: t(`streets.${state.street}`) },
-                { key: 'position', value: positionLabels[state.position][state.language] },
+                { key: 'position', value: getPositionLabel(state.position) },
                 { key: 'numOpponents', value: `${state.numOpponents}` },
                 { key: 'risk', value: `${riskSlider ? riskSlider.value : 5}/10` },
                 { key: 'opponentModel', value: getOpponentSummaryText() }
@@ -4471,10 +4884,59 @@
             return actionLabels[state.language][key] || action.toUpperCase();
         }
 
+        function renderStrategySummary(data) {
+            const distribution = data.action_distribution || {};
+            const modelValue = document.getElementById('strategyModelValue');
+            const knownApproximation = data.strategy_mode === 'heuristic_equilibrium_approximation';
+            modelValue.textContent = knownApproximation
+                ? t('result.approximation')
+                : (data.strategy_mode || t('result.approximation'));
+            strategyDistribution.innerHTML = '';
+            Object.entries(distribution)
+                .sort((left, right) => right[1] - left[1])
+                .forEach(([action, probability]) => {
+                    const row = document.createElement('div');
+                    row.className = 'strategy-action-row';
+
+                    const label = document.createElement('span');
+                    label.textContent = translateAction(action);
+
+                    const track = document.createElement('div');
+                    track.className = 'strategy-action-track';
+                    const fill = document.createElement('div');
+                    fill.className = 'strategy-action-fill';
+                    fill.style.width = `${Math.max(0, Math.min(1, probability)) * 100}%`;
+                    track.appendChild(fill);
+
+                    const value = document.createElement('strong');
+                    value.textContent = formatPercent(probability, 0);
+                    row.append(label, track, value);
+                    strategyDistribution.appendChild(row);
+                });
+
+            breakEvenValue.textContent = typeof data.break_even_equity === 'number'
+                ? formatPercent(data.break_even_equity, 1)
+                : '-';
+
+            strategyAssumptions.innerHTML = '';
+            const assumptions = t('result.assumptionItems');
+            if (Array.isArray(assumptions)) {
+                assumptions.forEach(assumption => {
+                    const item = document.createElement('li');
+                    item.textContent = assumption;
+                    strategyAssumptions.appendChild(item);
+                });
+            }
+            strategySnapshot.classList.toggle(
+                'active',
+                Object.keys(distribution).length > 0
+            );
+        }
+
         function showRecommendation(data) {
             state.lastResult = { kind: 'recommendation', data };
             const actionText = translateAction(data.action);
-            if (data.amount && data.action && data.action.toLowerCase() === 'raise' && Number(data.amount) > 0) {
+            if (data.amount && data.action && ['raise', 'all_in'].includes(data.action.toLowerCase()) && Number(data.amount) > 0) {
                 actionValue.textContent = `${actionText} ${formatChips(data.amount)}`;
             } else {
                 actionValue.textContent = actionText;
@@ -4495,26 +4957,40 @@
             resultBanner.style.display = 'grid';
 
             if (data.explanation) {
-                explanationBox.textContent = data.explanation;
+                if (state.language === 'zh' && typeof data.break_even_equity === 'number') {
+                    const equity = data.all_factors?.equity;
+                    explanationBox.textContent = `在当前范围假设下建议${actionText}。手牌权益 ${formatPercent(equity, 1)}，盈亏平衡权益 ${formatPercent(data.break_even_equity, 1)}。`;
+                } else {
+                    explanationBox.textContent = data.explanation;
+                }
                 explanationBox.style.display = 'block';
             } else {
                 explanationBox.style.display = 'none';
             }
 
             displayFactors(data.all_factors || data.factors_used);
+            renderStrategySummary(data);
             renderOpponentInsights(data.opponent_profile, data.all_factors);
             refreshSummary();
         }
 
         function showEquityOnly(data) {
             state.lastResult = { kind: 'equity', data };
-            const percent = data.win_percentage ? data.win_percentage.toFixed(1) : (data.equity ? (data.equity * 100).toFixed(1) : '-');
+            const percent = typeof data.win_percentage === 'number'
+                ? data.win_percentage.toFixed(1)
+                : (typeof data.equity === 'number' ? (data.equity * 100).toFixed(1) : '-');
             actionValue.textContent = `${percent}%`;
             confidenceValue.textContent = '-';
             evValue.textContent = '-';
             resultBanner.style.display = 'grid';
-            explanationBox.textContent = state.language === 'zh' ? '当前手牌对输入范围的胜率' : 'Win probability versus the selected range';
+            const interval = Array.isArray(data.confidence_interval_95)
+                ? data.confidence_interval_95.map(value => formatPercent(value, 1)).join(' – ')
+                : null;
+            explanationBox.textContent = state.language === 'zh'
+                ? `当前手牌对输入范围的权益${interval ? `；95% 蒙特卡罗区间 ${interval}` : ''}`
+                : `Equity versus the selected range${interval ? `; 95% Monte Carlo interval ${interval}` : ''}`;
             explanationBox.style.display = 'block';
+            strategySnapshot.classList.remove('active');
             factorsGrid.innerHTML = '';
             renderOpponentInsights(data.opponent_profile || null, null);
             refreshSummary();
@@ -4621,7 +5097,7 @@
                     hero_cards: payload.hero_cards,
                     board: payload.board,
                     villain_range: payload.villain_range,
-                    num_opponents: 1,
+                    num_opponents: payload.num_opponents,
                     iterations: 10000
                 });
                 showEquityOnly(data);
@@ -4633,13 +5109,7 @@
         }
 
         function initPositionSelect() {
-            Object.entries(positionLabels).forEach(([value, labels]) => {
-                const option = document.createElement('option');
-                option.value = value;
-                option.textContent = labels[state.language];
-                positionSelect.appendChild(option);
-            });
-            positionSelect.value = state.position;
+            renderPositionSelect();
 
             positionSelect.addEventListener('change', () => {
                 state.position = positionSelect.value;
@@ -4675,6 +5145,7 @@
                         const value = Math.max(1, Math.min(8, Math.round(Number(el.value) || 1)));
                         state.numOpponents = value;
                         el.value = value;
+                        renderPositionSelect();
                     }
                     refreshSummary();
                 });
@@ -4873,7 +5344,54 @@
                 });
         }
 
+        function initAccessibleModals() {
+            document.querySelectorAll('.modal-overlay[role="dialog"]').forEach(modal => {
+                let returnFocus = null;
+                modal.setAttribute('aria-hidden', 'true');
+
+                const syncState = () => {
+                    const isOpen = modal.classList.contains('show');
+                    modal.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+                    if (isOpen) {
+                        returnFocus = document.activeElement;
+                        const first = modal.querySelector('button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
+                        first?.focus();
+                    } else if (returnFocus && document.contains(returnFocus)) {
+                        returnFocus.focus();
+                        returnFocus = null;
+                    }
+                };
+
+                new MutationObserver(syncState).observe(modal, {
+                    attributes: true,
+                    attributeFilter: ['class']
+                });
+
+                modal.addEventListener('keydown', event => {
+                    if (event.key !== 'Tab') {
+                        return;
+                    }
+                    const focusable = [...modal.querySelectorAll(
+                        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+                    )].filter(element => element.offsetParent !== null);
+                    if (!focusable.length) {
+                        return;
+                    }
+                    const first = focusable[0];
+                    const last = focusable[focusable.length - 1];
+                    if (event.shiftKey && document.activeElement === first) {
+                        event.preventDefault();
+                        last.focus();
+                    } else if (!event.shiftKey && document.activeElement === last) {
+                        event.preventDefault();
+                        first.focus();
+                    }
+                });
+            });
+        }
+
         function bootstrap() {
+            initAccessibleModals();
             initApiConfig();
             initStreetOptions();
             initPositionSelect();

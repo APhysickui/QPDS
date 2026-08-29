@@ -4,13 +4,11 @@ Calculates win probability using Monte Carlo simulation and exact enumeration
 """
 
 import random
-from typing import List, Tuple, Dict, Optional, Set
+import re
+from collections import OrderedDict
+from typing import List, Tuple, Optional, Set
 from itertools import combinations, product
-import numpy as np
-from concurrent.futures import ThreadPoolExecutor, as_completed
-import time
 import hashlib
-import json
 
 from ..evaluator import HandEvaluator, Card
 
@@ -36,16 +34,20 @@ class Range:
             if not part:
                 continue
 
+            normalized = part.upper()
             # Handle pocket pairs (e.g., "AA", "KK", "22+", "77-99")
-            if len(part) == 2 and part[0] == part[1]:
+            if re.fullmatch(r"([2-9TJQKA])\1", normalized):
                 self._add_pocket_pair(part)
-            elif "+" in part:  # e.g., "77+"
+            elif re.fullmatch(r"([2-9TJQKA])\1\+", normalized):
                 self._add_pocket_pairs_plus(part)
-            elif "-" in part and len(part.split("-")[0]) == 2:  # e.g., "77-99"
+            elif re.fullmatch(
+                r"([2-9TJQKA])\1-([2-9TJQKA])\2", normalized
+            ):
                 self._add_pocket_pairs_range(part)
-            # Handle suited/offsuit hands
-            elif len(part) >= 2:
+            elif re.fullmatch(r"[2-9TJQKA]{2}[SO]?", normalized):
                 self._add_non_pair(part)
+            else:
+                raise ValueError(f"Invalid range token: {part}")
 
     def _add_pocket_pair(self, pair_str: str):
         """Add a specific pocket pair"""
@@ -79,8 +81,9 @@ class Range:
         if rank1 == rank2:
             return  # Skip pairs
 
-        is_suited = len(hand_str) > 2 and hand_str[2] == 's'
-        is_offsuit = len(hand_str) > 2 and hand_str[2] == 'o'
+        suffix = hand_str[2].lower() if len(hand_str) > 2 else ''
+        is_suited = suffix == 's'
+        is_offsuit = suffix == 'o'
 
         suits = ['s', 'h', 'd', 'c']
 
@@ -127,14 +130,19 @@ class Range:
 class EquityCalculator:
     """Calculates win equity using various methods"""
 
-    def __init__(self, evaluator: Optional[HandEvaluator] = None):
+    def __init__(
+        self,
+        evaluator: Optional[HandEvaluator] = None,
+        cache_size: int = 2048,
+    ):
         """
         Initialize the calculator
         Args:
             evaluator: HandEvaluator instance (creates new if not provided)
         """
         self.evaluator = evaluator or HandEvaluator()
-        self.cache = {}
+        self.cache = OrderedDict()
+        self.cache_size = max(0, cache_size)
         self.deck = self._create_deck()
 
     def _create_deck(self) -> List[Card]:
@@ -170,10 +178,22 @@ class EquityCalculator:
         """
         if board is None:
             board = []
+        if iterations < 1:
+            raise ValueError("Iterations must be positive")
+        if num_opponents < 1:
+            raise ValueError("At least one opponent is required")
 
         # Create cache key
-        cache_key = self._create_cache_key(hero_cards, villain_range, board, num_opponents)
+        cache_key = self._create_cache_key(
+            hero_cards,
+            villain_range,
+            board,
+            num_opponents,
+            iterations,
+            method,
+        )
         if cache_key in self.cache:
+            self.cache.move_to_end(cache_key)
             return self.cache[cache_key]
 
         # Remove known cards from deck
@@ -191,7 +211,11 @@ class EquityCalculator:
             )
 
         # Cache the result
-        self.cache[cache_key] = equity
+        if self.cache_size:
+            self.cache[cache_key] = equity
+            self.cache.move_to_end(cache_key)
+            while len(self.cache) > self.cache_size:
+                self.cache.popitem(last=False)
         return equity
 
     def _can_use_exact(self, villain_range: Optional[Range], board_size: int, num_opponents: int) -> bool:
@@ -213,8 +237,11 @@ class EquityCalculator:
         available_deck: List[Card]
     ) -> float:
         """Calculate exact equity by enumerating all possibilities"""
-        villain_range.remove_conflicting_cards(hero_cards + board)
-        villain_hands = list(villain_range.get_hands())
+        known_cards = set(hero_cards + board)
+        villain_hands = [
+            hand for hand in villain_range.get_hands()
+            if not any(card in known_cards for card in hand)
+        ]
 
         if not villain_hands:
             return 1.0
@@ -274,14 +301,16 @@ class EquityCalculator:
         iterations: int
     ) -> float:
         """Calculate equity using Monte Carlo simulation"""
-        wins = 0
-        ties = 0
+        equity_sum = 0.0
         trials = 0
 
         precomputed_range = None
         if villain_range:
-            villain_range.remove_conflicting_cards(hero_cards + board)
-            precomputed_range = list(villain_range.get_hands())
+            known_cards = set(hero_cards + board)
+            precomputed_range = [
+                hand for hand in villain_range.get_hands()
+                if not any(card in known_cards for card in hand)
+            ]
             if not precomputed_range:
                 return 1.0
 
@@ -336,34 +365,33 @@ class EquityCalculator:
 
             trials += 1
 
-            hero_beats_all = True
-            hero_ties_best = False
+            tied_opponents = 0
+            hero_lost = False
 
             for villain_hand in villain_hands_sim:
                 result = self.evaluator.compare_hands(hero_hand, villain_hand)
                 if result < 0:
-                    hero_beats_all = False
+                    hero_lost = True
                     break
                 elif result == 0:
-                    hero_ties_best = True
-                    hero_beats_all = False
+                    tied_opponents += 1
 
-            if hero_beats_all:
-                wins += 1
-            elif hero_ties_best:
-                ties += 1
+            if not hero_lost:
+                equity_sum += 1.0 / (tied_opponents + 1)
 
         if trials == 0:
             return 0.5
 
-        return (wins + ties * 0.5) / trials
+        return equity_sum / trials
 
     def _create_cache_key(
         self,
         hero_cards: List[Card],
         villain_range: Optional[Range],
         board: List[Card],
-        num_opponents: int
+        num_opponents: int,
+        iterations: int,
+        method: str,
     ) -> str:
         """Create a cache key for the equity calculation"""
         hero_str = ''.join(sorted(str(c) for c in hero_cards))
@@ -378,7 +406,10 @@ class EquityCalculator:
         else:
             range_str = "random"
 
-        key_str = f"{hero_str}|{board_str}|{range_str}|{num_opponents}"
+        key_str = (
+            f"{hero_str}|{board_str}|{range_str}|{num_opponents}"
+            f"|{iterations}|{method}"
+        )
         return hashlib.md5(key_str.encode()).hexdigest()
 
     def calculate_pot_odds(self, pot_size: float, bet_size: float) -> float:

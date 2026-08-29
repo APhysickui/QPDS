@@ -7,6 +7,7 @@ import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from backend.core.engine import FactorEngine, GameState, Position, Street
+from backend.core.engine.opponent_model import OpponentModel
 from backend.core.evaluator import Card
 
 
@@ -77,3 +78,49 @@ def test_flush_draw_outs_counted(engine):
     factors = engine.calculate_factors(state)
     assert factors.outs >= 9
     assert factors.draw_probability > 0
+
+
+def test_pot_commitment_uses_explicit_investment(engine):
+    """Unequal current stacks must not be interpreted as prior investment."""
+    state = GameState(
+        hero_cards=[Card.from_string('As'), Card.from_string('Kh')],
+        board=[],
+        pot_size=100,
+        to_call=0,
+        hero_stack=1000,
+        villain_stack=100,
+        hero_position=Position.BTN,
+        street=Street.PREFLOP,
+        hero_invested=0,
+    )
+    assert engine.calculate_factors(state).pot_commitment == 0
+
+    state.hero_invested = 100
+    assert engine.calculate_factors(state).pot_commitment == pytest.approx(100 / 1100)
+
+
+def test_equivalent_opponent_observations_are_deduplicated():
+    model = OpponentModel()
+    observations = model._collect_observations(
+        [{'street': 'FLOP', 'action': 'raise', 'amount': 50, 'pot': 100}],
+        [{'street': 'FLOP', 'actor': 'villain', 'action': 'raise',
+          'amount': 50, 'pot': 100}],
+    )
+    assert observations == [
+        {'street': 'FLOP', 'action': 'raise', 'bet_ratio': 0.5}
+    ]
+
+
+def test_heads_up_position_order_changes_after_the_flop(engine):
+    button = make_state(['As', 'Kh'], [], Street.PREFLOP, position=Position.BTN)
+    big_blind = make_state(['As', 'Kh'], [], Street.PREFLOP, position=Position.BB)
+    button.num_opponents = 1
+    big_blind.num_opponents = 1
+
+    assert engine._calculate_position_factor(big_blind) > engine._calculate_position_factor(button)
+
+    button.street = Street.FLOP
+    button.board = [Card.from_string(card) for card in ['2s', '7h', '9d']]
+    big_blind.street = Street.FLOP
+    big_blind.board = list(button.board)
+    assert engine._calculate_position_factor(button) > engine._calculate_position_factor(big_blind)
