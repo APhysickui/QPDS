@@ -56,9 +56,9 @@ Render 会根据项目根目录的 `render.yaml` 自动创建服务。
 ---
 
 ## 3. 配置 GitHub Pages 发布前端
-仓库中已包含 GitHub Actions 工作流 `.github/workflows/deploy-pages.yml`。它会先运行前端测试和 Vite 构建，再将 `frontend/dist/` 发布到 GitHub Pages。
+仓库中已包含 GitHub Actions 工作流 `.github/workflows/deploy-frontend.yml`。它会先运行前端测试和 Vite 构建，再将 `frontend/dist/` 发布到 GitHub Pages。
 
-1. 进入 GitHub 仓库页面，确认 `.github/workflows/deploy-pages.yml` 存在且分支条件与实际一致（默认监听 `main`）。如需改为其它分支，编辑该文件中的 `branches` 配置。
+1. 进入 GitHub 仓库页面，确认 `.github/workflows/deploy-frontend.yml` 存在且分支条件与实际一致（默认监听 `main`）。如需改为其它分支，编辑该文件中的 `branches` 配置。
 2. 打开 **Settings → Pages**：
    - 在 “Build and deployment” 中，将 Source 选择为 **GitHub Actions**。
 3. 推送代码后，Actions 会自动触发。如果需要立即执行，可在 GitHub 仓库的 **Actions** 标签页手动触发 `Deploy Frontend to GitHub Pages` 工作流（菜单中选择 “Run workflow”）。

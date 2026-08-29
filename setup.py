@@ -10,7 +10,7 @@ setup(
     description="Quantitative Poker Decision System",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/yourusername/QPDS",
+    url="https://github.com/APhysickui/QPDS",
     packages=find_packages(where="backend"),
     package_dir={"": "backend"},
     classifiers=[
@@ -28,7 +28,8 @@ setup(
     ],
     python_requires=">=3.8",
     install_requires=[
-        "numpy>=1.26.4,<2.0",
+        "numpy>=1.24.4,<1.25; python_version < '3.9'",
+        "numpy>=1.26.4,<2.0; python_version >= '3.9'",
         "Flask>=2.3.2,<3.0",
         "flask-cors>=4.0.0,<5.0",
         "gunicorn>=21.2.0,<22.0",
