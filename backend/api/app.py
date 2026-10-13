@@ -251,7 +251,8 @@ def parse_street(street_str: str) -> Street:
 @app.route('/health', methods=['GET'])
 def health_check():
     """Health check endpoint"""
-    return jsonify({'status': 'healthy', 'service': 'QPDS API'}), 200
+    return jsonify({'status': 'healthy', 'service': 'QPDS API',
+                    'revision': os.environ.get('RENDER_GIT_COMMIT', 'local')}), 200
 
 
 @app.route('/api/evaluate_hand', methods=['POST'])

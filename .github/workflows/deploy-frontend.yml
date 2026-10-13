@@ -17,6 +17,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -39,6 +40,30 @@ jobs:
       - name: Build static site
         working-directory: frontend
         run: npm run build
+
+      - name: Wait for the matching Render backend
+        env:
+          EXPECTED_REVISION: ${{ github.sha }}
+          BACKEND_URL: https://qpds-backend.onrender.com
+        run: |
+          python3 - <<'PYREADY'
+          import json, os, time, urllib.request
+          deadline = time.monotonic() + 600
+          expected = os.environ['EXPECTED_REVISION']
+          while time.monotonic() < deadline:
+              try:
+                  with urllib.request.urlopen(os.environ['BACKEND_URL'] + '/health', timeout=15) as response:
+                      data = json.load(response)
+                  if data.get('status') == 'healthy' and data.get('revision') == expected:
+                      print('Matching backend is healthy:', expected)
+                      break
+                  print('Waiting for matching backend revision', flush=True)
+              except Exception as exc:
+                  print(type(exc).__name__, 'while waiting for backend', flush=True)
+              time.sleep(10)
+          else:
+              raise SystemExit('Backend did not become healthy at the expected revision; Pages release stopped')
+          PYREADY
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
