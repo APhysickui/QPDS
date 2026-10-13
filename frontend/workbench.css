@@ -1,0 +1,260 @@
+.practice,.range-editor,.betting-limits {
+  margin: 0;
+  border-top: 1px solid var(--panel-border);
+  background: transparent;
+  overflow: hidden;
+  border-radius: 0;
+}
+.practice summary,.range-editor summary,.betting-limits summary {
+  padding: 18px 0;
+  font-size: 11px;
+  cursor: pointer;
+  list-style: none;
+  position: relative;
+  font-weight: 600;
+}
+.practice summary::before,.range-editor summary::before,.betting-limits summary::before {
+  content: '+';
+  margin-right: 12px;
+  color: #6a7c4d;
+  font-weight: 400;
+  font-size: 15px;
+}
+details[open]>summary::before {
+  content: '−';
+}
+.practice summary small,.range-editor summary small {
+  float: right;
+  font: 7px Manrope;
+  color: var(--text-muted);
+  letter-spacing: 1px;
+  padding-top: 4px;
+}
+.practice-body {
+  padding: 0 0 24px;
+  display: grid;
+  gap: 17px;
+}
+.practice-body p,.range-editor p {
+  font-size: 9px;
+  line-height: 1.9;
+  color: var(--text-secondary);
+  margin-bottom: 0;
+}
+.practice-body label {
+  display: grid;
+  gap: 8px;
+  font-size: 9px;
+  color: var(--text-secondary);
+}
+.practice input,.practice select,.limit-fields input {
+  max-width: 100%;
+  padding: 10px;
+  font-size: 10px;
+  background: #e6eadc;
+  border: 1px solid #bfcaad80;
+  border-radius: 2px;
+  color: var(--text-primary);
+}
+.practice input[type=file] {
+  width: 100%;
+  font-size: 9px;
+  padding: 9px;
+}
+.practice input[type=file]::file-selector-button {
+  background: #d4dec3;
+  border: 0;
+  color: #3a4d27;
+  font: 9px Manrope;
+  padding: 6px 9px;
+  border-radius: 2px;
+  margin-right: 10px;
+}
+.save-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+.save-row input,.save-row select {
+  min-width: 0;
+  flex: 1;
+}
+.save-row button,.range-editor>button {
+  padding: 9px 12px;
+  font-size: 9px;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  white-space: nowrap;
+}
+.range-editor p {
+  padding: 0 0 12px;
+}
+.range-grid {
+  display: grid;
+  grid-template-columns: repeat(13,minmax(0,1fr));
+  gap: 4px;
+  padding: 5px 0;
+}
+.range-grid button {
+  min-width: 0;
+  padding: 12px 0;
+  font: 8px Manrope;
+  border-radius: 1px;
+  border: 1px solid #b4bca550;
+  background: #e5e9dc;
+  color: #7b8968;
+  box-shadow: none;
+  transition: background .2s,color .2s;
+}
+.range-grid button.pair {
+  background: #d3ddc2;
+  color: #4c6234;
+}
+.range-grid button[aria-pressed=true] {
+  background: #42572b;
+  color: #eff6df;
+  border-color: #42572b;
+}
+.range-grid button:hover {
+  background: #b9ce98;
+  color: #293e13;
+}
+.range-grid button:focus-visible {
+  outline: 2px solid #4d6932;
+  outline-offset: 1px;
+}
+.range-editor>button {
+  margin: 12px 0 22px;
+}
+.limit-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 0 0 20px;
+}
+.limit-fields label {
+  display: grid;
+  gap: 7px;
+  font-size: 9px;
+  color: var(--text-secondary);
+  min-width: 0;
+}
+.limit-fields input {
+  width: 100%;
+}
+.limit-fields .check-label {
+  display: flex;
+  align-items: center;
+  grid-column: 1/-1;
+}
+.limit-fields input[type=checkbox] {
+  width: auto;
+}
+.candidate-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9px;
+  margin-top: 17px;
+}
+.candidate-table td,.candidate-table th {
+  text-align: left;
+  padding: 10px 4px;
+  border-bottom: 1px solid #9baa7533;
+  font-weight: 400;
+}
+.candidate-table th {
+  color: #8c9e73;
+  font-size: 8px;
+}
+.candidate-table tr.selected {
+  color: #e1f796;
+  background: #8fac4e15;
+}
+.candidate-table caption {
+  text-align: left;
+  padding: 13px 0;
+  font-weight: 600;
+  font-size: 9px;
+  color: #b5c995;
+  line-height: 1.8;
+}
+.candidate-table td:last-child {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+@media(max-width:480px) {
+  .range-grid {
+    gap: 3px;
+  }
+  .range-grid button {
+    font-size: 7px;
+    padding: 9px 0;
+  }
+  .practice summary small {
+    font-size: 6px;
+  }
+  .save-row {
+    flex-wrap: wrap;
+  }
+  .limit-fields {
+    gap: 12px;
+  }
+  .save-row button {
+    padding: 9px 10px;
+  }
+  .practice summary,.range-editor summary,.betting-limits summary {
+    font-size: 10px;
+  }
+  .candidate-table {
+    font-size: 9px;
+  }
+}
+.practice summary,.range-editor summary,.betting-limits summary {
+  font-size: 12px;
+}
+.practice-body p,.range-editor p {
+  font-size: 11px;
+}
+.practice-body label,.limit-fields label {
+  font-size: 11px;
+}
+.practice input,.practice select,.limit-fields input {
+  font-size: 12px;
+}
+.save-row button,.range-editor>button {
+  font-size: 11px;
+}
+.range-grid button {
+  font-size: 9px;
+}
+.candidate-table {
+  font-size: 11px;
+}
+.candidate-table th {
+  font-size: 10px;
+}
+.candidate-table caption {
+  font-size: 11px;
+}
+@media(max-width:480px) {
+  .practice input,.practice select,.limit-fields input {
+    font-size: 16px;
+  }
+  .practice input[type=file] {
+    font-size: 11px;
+  }
+  .range-grid {
+    grid-template-columns: repeat(13,minmax(26px,1fr));
+    overflow-x: auto;
+    padding-bottom: 10px;
+  }
+  .range-grid button {
+    font-size: 8px;
+  }
+  .save-row button {
+    font-size: 10px;
+  }
+  .practice-body p,.range-editor p {
+    font-size: 10px;
+  }
+}

@@ -8,7 +8,7 @@
 在开始之前，请确认：
 
 - 拥有一个 GitHub 账号，并已经 fork/克隆了本项目。
-- 本地已经完成所有需要的代码修改，并且可以在本地成功运行（`python3 run.py` + 打开 `frontend/index.html`）。
+- 本地已经完成所有需要的代码修改，并且可以在本地成功运行（`python3 run.py` + 访问 `http://localhost:8080`）。
 - 了解基础的 Git 操作（提交、推送）。
 - 拥有一个 Render 账户（免费注册即可，https://render.com）。
 
@@ -88,7 +88,7 @@ Render 会根据项目根目录的 `render.yaml` 自动创建服务。
 
 还有两种快捷设置方式：
 - **URL 查询参数**：首次访问时可在地址后加上 `?api=https://your-service.onrender.com`，页面会自动保存该地址并移除查询参数。
-- **本地开发**：如果在本地直接打开 `frontend/index.html`，默认仍然指向 `http://localhost:8080`，方便调试。
+- **本地开发**：如果在本地访问 `http://localhost:8080`，默认仍然指向 `http://localhost:8080`，方便调试。
 
 > **提示**：前端同页新增“对手建模”面板，可以在公网环境直接通过滑块与输入记录对手激进度、最近下注等信息，无需重新部署即可实时微调画像。
 
@@ -124,7 +124,7 @@ Render 会根据项目根目录的 `render.yaml` 自动创建服务。
 ## 7. 附录：相关文件说明
 - `render.yaml`：Render Blueprint，定义后端如何构建与启动。
 - `.github/workflows/deploy-frontend.yml`：GitHub Actions 工作流，把 `frontend/` 发布到 Pages。
-- `frontend/index.html`：前端页面；右上角的 `⚙️ API配置` 按钮、健康检查状态等逻辑都在此文件中实现。
+- `frontend/index.html`：前端页面；右上角的 `⚙️ API配置` 按钮、健康检查状态等逻辑位于 `frontend/app.js`，复盘与练习位于 `frontend/workbench.js`。
 - `README.md`：总览文档，含本地启动指引和部署入口。
 
 完成以上步骤后，你的 QPDS 将同时具备线上可访问的前端页面与可远程调用的后端 API，适合分享给团队或朋友体验。祝部署顺利！

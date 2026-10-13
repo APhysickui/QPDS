@@ -17,6 +17,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy backend code
 COPY backend/ ./backend/
+COPY frontend/assets/fonts/ ./frontend/assets/fonts/
+COPY frontend/index.html frontend/app.js frontend/design.js frontend/translations.js frontend/workbench.js frontend/style.css frontend/workbench.css ./frontend/
 
 # Set environment variables
 ENV PYTHONUNBUFFERED=1

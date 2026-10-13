@@ -3,7 +3,7 @@ Flask API for QPDS
 Main application entry point with REST endpoints
 """
 
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from typing import Any, Dict, List
 import math
@@ -18,6 +18,9 @@ from core import (
     HandEvaluator, Card, EquityCalculator, Range,
     FactorEngine, GameState, Position, Street, DecisionEngine
 )
+
+
+from backend.core.hand_history import parse_dpoker_history
 
 
 class InvalidCardError(ValueError):
@@ -38,6 +41,7 @@ REQUIRED_BOARD_CARDS = {
 # Initialize Flask app
 app = Flask(__name__)
 CORS(app)
+app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 * 1024
 
 # Configure logging
 logging.basicConfig(
@@ -65,7 +69,7 @@ def parse_number(
     default: float,
     *,
     minimum: float = 0.0,
-    maximum: float = None,
+    maximum: float = 1e9,
 ) -> float:
     """Parse a finite numeric field with inclusive bounds."""
     try:
@@ -109,7 +113,7 @@ def parse_range(data: Dict[str, Any]) -> Range:
     raw = data.get('villain_range')
     if raw in (None, ''):
         return None
-    if not isinstance(raw, str) or len(raw) > 500:
+    if not isinstance(raw, str) or len(raw) > 2048:
         raise InvalidRequestError("villain_range must be a short range string")
     try:
         parsed = Range(raw)
@@ -151,6 +155,13 @@ def parse_opponent_stats(data: Dict[str, Any]) -> Dict[str, Any]:
     return normalized
 
 
+def parse_boolean(data, key, default):
+    value = data.get(key, default)
+    if not isinstance(value, bool):
+        raise InvalidRequestError(f"{key} must be a boolean")
+    return value
+
+
 def parse_previous_actions(data: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Validate the optional action history container."""
     actions = data.get('previous_actions')
@@ -167,9 +178,13 @@ def parse_previous_actions(data: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 def parse_cards(card_strings: List[str]) -> List[Card]:
     """Parse card strings into Card objects"""
+    if not isinstance(card_strings, list):
+        raise InvalidCardError('Cards must be a list')
     cards = []
     for raw in card_strings:
-        card_str = (raw or "").strip()
+        if not isinstance(raw, str):
+            raise InvalidCardError('Cards must be strings')
+        card_str = raw.strip()
         if len(card_str) < 2:
             raise InvalidCardError(f"Invalid card format: '{raw}'")
 
@@ -272,7 +287,7 @@ def evaluate_hand():
             'tiebreakers': values[:5]
         }), 200
 
-    except (InvalidCardError, InvalidRequestError) as exc:
+    except (ValueError, TypeError) as exc:
         return jsonify({'error': str(exc)}), 400
     except Exception as e:
         logger.error(f"Error evaluating hand: {e}")
@@ -320,8 +335,8 @@ def get_equity():
         # Parse villain range
         villain_range = parse_range(data)
 
-        # Calculate equity
-        equity = equity_calculator.calculate_equity(
+        # Return uncertainty from the actual sampled pot shares.
+        estimate = equity_calculator.calculate_equity_stats(
             hero_cards=hero_cards,
             villain_range=villain_range,
             board=board,
@@ -329,22 +344,15 @@ def get_equity():
             iterations=iterations
         )
 
-        standard_error = math.sqrt(max(0.0, equity * (1 - equity) / iterations))
-        margin = 1.96 * standard_error
         return jsonify({
-            'equity': equity,
-            'win_percentage': equity * 100,
-            'iterations': iterations,
-            'standard_error': standard_error,
-            'confidence_interval_95': [
-                max(0.0, equity - margin),
-                min(1.0, equity + margin),
-            ],
+            **estimate.to_dict(),
+            'requested_iterations': iterations,
+            'win_percentage': estimate.equity * 100,
             'hero_cards': [str(c) for c in hero_cards],
             'board': [str(c) for c in board]
         }), 200
 
-    except (InvalidCardError, InvalidRequestError) as exc:
+    except (ValueError, TypeError) as exc:
         return jsonify({'error': str(exc)}), 400
     except Exception as e:
         logger.error(f"Error calculating equity: {e}")
@@ -419,6 +427,9 @@ def get_factors():
             previous_actions=parse_previous_actions(data),
             hero_invested=parse_number(data, 'hero_invested', 0.0),
             villain_invested=parse_number(data, 'villain_invested', 0.0),
+            hero_bet=parse_number(data, 'hero_bet', 0.0),
+            min_raise=parse_number(data, 'min_raise', 1.0, minimum=0.01) if 'min_raise' in data else None,
+            can_raise=parse_boolean(data, 'can_raise', True),
         )
 
         opponent_stats = parse_opponent_stats(data)
@@ -434,7 +445,7 @@ def get_factors():
 
         return jsonify(payload), 200
 
-    except (InvalidCardError, InvalidRequestError) as exc:
+    except (ValueError, TypeError) as exc:
         return jsonify({'error': str(exc)}), 400
     except Exception as e:
         logger.error(f"Error calculating factors: {e}")
@@ -466,6 +477,8 @@ def get_recommendation():
     """
     try:
         data = get_json_payload()
+        if parse_boolean(data, 'side_pot', False):
+            raise InvalidRequestError('Side-pot EV is not supported; use equity-only analysis')
 
         # Parse inputs with validation
         hero_card_strings = data.get('hero_cards', [])
@@ -510,6 +523,9 @@ def get_recommendation():
             previous_actions=parse_previous_actions(data),
             hero_invested=parse_number(data, 'hero_invested', 0.0),
             villain_invested=parse_number(data, 'villain_invested', 0.0),
+            hero_bet=parse_number(data, 'hero_bet', 0.0),
+            min_raise=parse_number(data, 'min_raise', 1.0, minimum=0.01) if 'min_raise' in data else None,
+            can_raise=parse_boolean(data, 'can_raise', True),
         )
 
         risk_pref = parse_number(
@@ -526,6 +542,8 @@ def get_recommendation():
 
         response = {
             'action': decision.action.value,
+            'raise_to': decision.raise_to,
+            'candidates': decision.candidates,
             'amount': decision.amount,
             'confidence': decision.confidence,
             'expected_value': decision.expected_value,
@@ -548,7 +566,7 @@ def get_recommendation():
 
         return jsonify(response), 200
 
-    except (InvalidCardError, InvalidRequestError) as exc:
+    except (ValueError, TypeError) as exc:
         return jsonify({'error': str(exc)}), 400
     except Exception as e:
         logger.error(f"Error getting recommendation: {e}")
@@ -565,11 +583,28 @@ def parse_hand_history():
         "history_text": "..."
     }
     """
-    # TODO: Implement hand history parser
-    return jsonify({
-        'message': 'Hand history parser not yet implemented',
-        'status': 'pending'
-    }), 501
+    try:
+        data = get_json_payload()
+        return jsonify(parse_dpoker_history(data.get('history_text'))), 200
+    except (ValueError, TypeError) as exc:
+        return jsonify({'error': str(exc)}), 400
+
+
+FRONTEND_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..', 'frontend'))
+
+
+@app.route('/')
+def frontend_index():
+    return send_from_directory(FRONTEND_DIR, 'index.html')
+
+
+@app.route('/<path:asset>')
+def frontend_asset(asset):
+    if asset.startswith('assets/fonts/') and asset.endswith('.woff2'):
+        return send_from_directory(FRONTEND_DIR, asset)
+    if asset not in ('design.js', 'app.js', 'translations.js', 'workbench.js', 'style.css', 'workbench.css'):
+        return jsonify({'error': 'Not found'}), 404
+    return send_from_directory(FRONTEND_DIR, asset)
 
 
 @app.errorhandler(404)

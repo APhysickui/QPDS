@@ -53,6 +53,9 @@ class GameState:
     previous_actions: List[Dict] = None
     hero_invested: float = 0.0
     villain_invested: float = 0.0
+    hero_bet: float = 0.0
+    min_raise: Optional[float] = None  # Minimum full raise increment, not raise-to amount.
+    can_raise: bool = True
 
 
 @dataclass
@@ -309,7 +312,7 @@ class FactorEngine:
     def _calculate_spr(self, game_state: GameState, effective_stack: float) -> float:
         """Calculate stack-to-pot ratio"""
         if game_state.pot_size == 0:
-            return float('inf')
+            return 0.0  # Undefined for an empty pot; keep the JSON response finite.
         return effective_stack / game_state.pot_size
 
     def _calculate_position_factor(self, game_state: GameState) -> float:
@@ -395,7 +398,8 @@ class FactorEngine:
             game_state.hero_cards,
             game_state.board
         )
-        return sum(outs_dict.values())
+        # Only explicit flush/straight completion cards feed implied-odds heuristics.
+        return outs_dict['flush_draw'] + outs_dict['straight_draw']
 
     def _calculate_draw_probability(self, outs: int, street: Street) -> float:
         """Calculate probability of hitting draw"""
@@ -412,11 +416,12 @@ class FactorEngine:
         else:
             return 0
 
-        # Approximate probability (rule of 2 and 4)
-        if cards_to_come == 2:
-            return min(1.0, outs * 4 / 100)
-        else:
-            return min(1.0, outs * 2 / 100)
+        # Approximation assumes the current clean outs stay clean on later streets.
+        outs = min(outs, cards_remaining)
+        miss = 1.0
+        for i in range(cards_to_come):
+            miss *= max(0, cards_remaining - outs - i) / (cards_remaining - i)
+        return 1.0 - miss
 
     def _calculate_implied_odds(
         self,

@@ -93,7 +93,7 @@ def main():
     print(f"API: http://localhost:{port}")
     print(f"Health Check: http://localhost:{port}/health")
     print()
-    print("Open frontend/index.html in your browser to use the UI")
+    print("Open http://localhost:8080 in your browser to use the UI")
     print("Press Ctrl+C to stop the server")
     print("=" * 50)
 

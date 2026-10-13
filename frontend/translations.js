@@ -1,0 +1,703 @@
+export const translations = {
+    en: {
+        title: 'QPDS',
+        subtitle: 'Quantitative Poker Decision System',
+        beginner: {
+            title: '🚀 Quick Start Guide',
+            intro: 'First time using? Follow these steps:',
+            step1: 'Select hole cards: Click empty slots under "Your Hole Cards", then choose two cards from deck below',
+            step2: 'Set stage: Choose current game stage (beginners should start with "Preflop")',
+            step3: 'Input parameters: Set pot 100, to call 20, both stacks 500',
+            step4: 'Choose position: If unsure, select "Button (BTN)"',
+            step5: 'Get recommendation: Click "Get Recommendation" to see suggested action',
+            dismiss: 'Got it!'
+        },
+        lesson: {
+            heading: 'No-Limit Texas Hold\'em Essentials',
+            goal: {
+                title: 'The Goal',
+                copy: 'Win chips either by showing the strongest five-card hand at showdown or by making everyone else fold.'
+            },
+            structure: {
+                title: 'Hand Structure',
+                copy: 'Two private cards per player, blinds create the pot, and up to four betting rounds across flop, turn, and river community cards.'
+            },
+            position: {
+                title: 'Position & Information',
+                copy: 'Button acts last post-flop and has the most information; blinds must act first on later streets.'
+            },
+            strategy: {
+                title: 'Quant Thinking',
+                copy: 'Equity, pot odds, and your risk slider drive disciplined, data-backed decisions.'
+            },
+            cheatsheet: {
+                title: 'Quick Ringside Cheatsheet',
+                preflop: 'Preflop Riff',
+                preflop1: 'Button: open 3x with wider range, steal blinds aggressively.',
+                preflop2: 'Early position: premium pairs + strong suited connectors only.',
+                preflop3: 'Big blind defense: call only if pot odds ≥ 3:1.',
+                flop: 'Flop Reading',
+                flop1: 'Dry boards: continue betting with middle pairs to deny equity.',
+                flop2: 'Wet boards: protect your made hands, size down to control pot.',
+                flop3: 'Strong draws: count outs ×4 to estimate hit probability.',
+                turn: 'Turn Decisions',
+                turn1: 'SPR < 1.5: strong hands can commit stacks.',
+                turn2: 'Facing raises: reassess range advantage before stacking off.',
+                turn3: 'Semi-bluff only if fold equity × pot ≥ risked chips.',
+                river: 'River Execution',
+                river1: 'Value bets: only if worse hands can call you.',
+                river2: 'Bluffs: tell a coherent story and block villain’s top combos.',
+                river3: 'Missed draws: balance fold equity vs showdown value.'
+            }
+        },
+        state: {
+            heading: 'Game State',
+            hero: 'Your Hole Cards',
+            board: 'Community Cards',
+            parameters: 'Stacks & Inputs'
+        },
+        streets: {
+            PREFLOP: 'Preflop',
+            FLOP: 'Flop',
+            TURN: 'Turn',
+            RIVER: 'River'
+        },
+        fields: {
+            pot: 'Pot Size',
+            toCall: 'Bet to Call',
+            heroStack: 'Your Stack',
+            villainStack: 'Villain Stack',
+            numOpponents: 'Opponents',
+            position: 'Your Position',
+            villainRange: 'Villain Range'
+        },
+        positionHelp: {
+            headsUp: 'Heads-up: the dealer is also the small blind. The button alternates every hand.',
+            standard: '{players}-handed: after the dealer come SB and BB; the button moves one seat every hand.'
+        },
+        summary: {
+            heading: 'Current Inputs',
+            items: {
+                pot: 'Pot Size',
+                toCall: 'Bet to Call',
+                heroStack: 'Your Stack',
+                villainStack: 'Villain Stack',
+                street: 'Street',
+                position: 'Position',
+                numOpponents: 'Opponents',
+                risk: 'Risk Preference',
+                opponentModel: 'Opponent Read'
+            }
+        },
+        placeholders: {
+            pot: 'e.g. 100',
+            toCall: 'e.g. 20',
+            heroStack: 'e.g. 500',
+            villainStack: 'e.g. 500',
+            villainRange: 'AA,KK,QQ,AKs'
+        },
+        risk: {
+            conservative: 'Conservative',
+            aggressive: 'Aggressive'
+        },
+        buttons: {
+            recommend: 'Get Recommendation',
+            equity: 'Equity Only',
+            reset: 'Reset Cards',
+            gameManual: '🃏 Game Manual',
+            apiConfig: '⚙️ API',
+            opponentConfig: 'Opponent Model',
+            skip: 'Skip to game input'
+        },
+        opponent: {
+            heading: 'Opponent Model',
+            calloutHint: 'Shape the villain profile so strategy insights refresh instantly.',
+            aggression: {
+                label: 'Aggression',
+                low: 'Passive',
+                high: 'Hyper aggressive'
+            },
+            tightness: {
+                label: 'Opening Range',
+                wide: 'Loose',
+                narrow: 'Tight'
+            },
+            bluff: {
+                label: 'Bluff Frequency',
+                low: 'Rare',
+                high: 'Frequent'
+            },
+            confidence: {
+                label: 'Table Confidence',
+                low: 'Hesitant',
+                high: 'Confident'
+            },
+            tilt: {
+                label: 'Emotional Tilt',
+                calm: 'Composed',
+                hot: 'Near tilt'
+            },
+            bet: {
+                label: 'Latest bet % of pot',
+                placeholder: 'e.g. 70'
+            },
+            action: {
+                label: 'Latest action',
+                bet: 'Bet',
+                raise: 'Raise',
+                call: 'Call',
+                check: 'Check',
+                amount: 'Action amount',
+                pot: 'Pot before action'
+            },
+            notes: {
+                label: 'Notes',
+                placeholder: 'e.g. C-bets flop, tight river calls'
+            },
+            insights: {
+                heading: 'Opponent Insights',
+                aggression: 'Aggression Index',
+                betting: 'Betting Pressure',
+                psychology: 'Psychological Pressure',
+                range: 'Range Advantage'
+            }
+        },
+        status: {
+            apiLabel: 'API',
+            checking: 'checking…',
+            connected: 'online',
+            failed: 'unreachable'
+        },
+        analysis: {
+            stage: 'Stage',
+            risk: 'Risk Preference',
+            cards: 'Table Cards',
+            hero: 'Hero Cards',
+            board: 'Board',
+            explanation: 'Strategy Breakdown',
+            opponent: 'Opponent Insights',
+            quick: {
+                cards: 'Table Snapshot',
+                summary: 'View Input Overview',
+                summaryHint: 'Summary',
+                strategy: 'Strategy Insights',
+                strategyHint: 'Playbook',
+                opponent: 'Opponent Insights',
+                opponentHint: 'Villain profile'
+            }
+        },
+        analysisModal: {
+            summaryTitle: 'Input Overview',
+            strategyTitle: 'Strategy Breakdown',
+            opponentTitle: 'Opponent Insights'
+        },
+        prompts: {
+            apiBase: 'Enter backend API base URL (https://your-service.onrender.com)',
+            apiBaseInvalid: 'Please enter a valid http(s) URL.',
+            apiBaseCleared: 'API base reset to default.'
+        },
+        deck: {
+            heading: 'Deck (click to pick cards)',
+            hint: 'Click an empty slot then choose a card. Used cards grey out; use the ✕ tag to clear a slot.'
+        },
+        loading: 'Crunching the hand for you...',
+        result: {
+            action: 'Recommended Action',
+            confidence: 'Decision Stability',
+            ev: 'Estimated EV',
+            breakEven: 'Break-even Equity',
+            model: 'Strategy Model',
+            approximation: 'Range-based approximation',
+            approximationNote: 'Frequencies express a mixed-strategy approximation; they do not imply that full no-limit hold’em is exactly solved.',
+            assumptions: 'Model Assumptions & Limits',
+            assumptionItems: [
+                'Opponent cards follow the selected range, or a uniform random range when empty.',
+                'Bet sizes are abstracted rather than solved over the full game tree.',
+                'Fold equity and future betting are heuristic estimates.',
+                'This is not an exact Nash-equilibrium solution.'
+            ]
+        },
+        factors: {
+            heading: 'Key Factors',
+            names: {
+                equity: 'Equity',
+                pot_odds: 'Pot Odds',
+                hand_strength: 'Hand Strength',
+                position_factor: 'Position',
+                stack_to_pot_ratio: 'SPR',
+                opponent_aggression: 'Opponent Aggression',
+                opponent_tightness: 'Opponent Tightness',
+                betting_pressure: 'Betting Pressure',
+                board_pressure: 'Board Pressure',
+                range_advantage: 'Range Advantage',
+                psychological_pressure: 'Psychological Pressure',
+                bluff_tendency: 'Bluff Tendency',
+                fold_equity: 'Fold Equity',
+                outs: 'Outs',
+                board_wetness: 'Board Texture',
+                effective_stack: 'Effective Stack',
+                draw_probability: 'Draw Probability',
+                implied_odds: 'Implied Odds',
+                pot_commitment: 'Pot Commitment'
+            }
+        },
+        opponentModal: {
+            title: 'Opponent Modelling',
+            apply: 'Apply Settings',
+            cancel: 'Cancel'
+        },
+        errors: {
+            missingCards: 'Please select two unique hole cards before running an analysis.',
+            boardRequirement: 'Please provide the correct number of community cards for the selected street.'
+        },
+        manual: {
+            title: 'Texas Hold\'em Game Manual',
+            basicRules: 'Basic Rules',
+            basicRulesText: 'Texas Hold\'em is a popular poker variant where each player receives 2 hole cards and combines them with 5 community cards to form the best possible 5-card hand.',
+            gameFlow: 'Game Flow',
+            preflop: 'Pre-flop',
+            preflopDesc: 'Each player receives 2 hole cards, decide to call, raise or fold based on hand strength',
+            flop: 'Flop',
+            flopDesc: 'First 3 community cards are dealt, new betting round begins',
+            turn: 'Turn',
+            turnDesc: '4th community card is dealt, continue betting',
+            river: 'River',
+            riverDesc: '5th community card is dealt, final betting round',
+            showdown: 'Showdown',
+            showdownDesc: 'Compare hand rankings, highest hand wins',
+            handRankings: 'Hand Rankings (High to Low)',
+            royalFlush: 'Royal Flush',
+            straightFlush: 'Straight Flush',
+            fourOfKind: 'Four of a Kind',
+            fullHouse: 'Full House',
+            flush: 'Flush',
+            straight: 'Straight',
+            threeOfKind: 'Three of a Kind',
+            twoPair: 'Two Pair',
+            onePair: 'One Pair',
+            highCard: 'High Card',
+            keyConcepts: 'Key Concepts',
+            potOdds: 'Pot Odds',
+            potOddsDesc: 'Ratio of current bet to pot size',
+            impliedOdds: 'Implied Odds',
+            impliedOddsDesc: 'Considering potential future winnings',
+            position: 'Position',
+            positionDesc: 'Relative to dealer button, later position has information advantage',
+            spr: 'Stack-to-Pot Ratio (SPR)',
+            sprDesc: 'Effective stack divided by pot size',
+            draws: 'Draws',
+            drawsDesc: 'Hands that need specific cards to improve',
+            positions: 'Position Guide',
+            positionsIntro: 'In Texas Hold\'em, your position relative to the dealer button determines action order and is crucial for strategy:',
+            orbitTitle: 'How one orbit works',
+            orbit1: 'Find the dealer button D first. It moves one seat in the dealing direction after every hand.',
+            orbit2: 'The next two seats are SB and BB. The first seat after the big blind is UTG and acts first preflop.',
+            orbit3: 'Counting backward from the button gives CO, HJ, then LJ. Short-handed tables omit the farther positions.',
+            orbit4: 'One orbit means everyone serves as dealer once; the same player changes position every hand.',
+            orbit5: 'Heads-up is the exception: the dealer is also the small blind, acting first preflop and last post-flop.',
+            earlyPositions: 'Early Position - Act First',
+            utg: 'UTG (Under the Gun)',
+            utgDesc: 'First to act preflop, least information, need strongest hands',
+            utg1: 'UTG+1',
+            utg1Desc: 'Second position to act, still need strong hands',
+            utg2: 'UTG+2',
+            utg2Desc: 'Can slightly widen hand requirements',
+            middlePositions: 'Middle Position',
+            mp1: 'MP1 (Middle Position 1)',
+            mp1Desc: 'Can play more marginal hands',
+            mp2: 'MP2 (Middle Position 2)',
+            mp2Desc: 'Position starts becoming favorable',
+            mp3: 'MP3 (Middle Position 3)',
+            mp3Desc: 'Approaching late position advantages',
+            latePositions: 'Late Position - Information Advantage',
+            lj: 'LJ (Lojack)',
+            ljDesc: 'Can observe early position actions before deciding',
+            hj: 'HJ (Hijack)',
+            hjDesc: 'Very favorable position, can steal blinds',
+            co: 'CO (Cutoff)',
+            coDesc: 'Second best position after button',
+            btn: 'BTN (Button)',
+            btnDesc: 'Always acts last post-flop, best position',
+            blindPositions: 'Blind Positions',
+            sb: 'SB (Small Blind)',
+            sbDesc: 'Acts first post-flop, worst position but half big blind invested',
+            bb: 'BB (Big Blind)',
+            bbDesc: 'Acts last preflop, second post-flop',
+            positionStrategy: 'Position Strategy Tips',
+            tip1: 'Early position needs stronger starting hands as many players act after you',
+            tip2: 'Late position can play more speculative hands, observe opponents first',
+            tip3: 'Button is most profitable position, can raise and steal with wider range',
+            tip4: 'Blind positions are disadvantaged post-flop but consider pot odds with investment',
+            strategies: 'Common Strategy Concepts',
+            tag: 'Tight-Aggressive (TAG)',
+            tagDesc: 'Play strong hands aggressively',
+            lag: 'Loose-Aggressive (LAG)',
+            lagDesc: 'Play more hands aggressively',
+            valueBet: 'Value Bet',
+            valueBetDesc: 'Bet strong hands for value',
+            bluff: 'Bluff',
+            bluffDesc: 'Bet weak hands to make opponents fold',
+            semiBluff: 'Semi-bluff',
+            semiBluffDesc: 'Bet drawing hands that can improve or make opponents fold',
+            startingHands: 'Starting Hands Guide',
+            startingHandsIntro: 'As a beginner, stick to these strong hands to avoid complex decisions:',
+            premiumHands: 'Premium Hands (Play from any position)',
+            strongHands: 'Strong Hands (Play from middle/late position)',
+            speculativeHands: 'Speculative Hands (Late position only)',
+            handTips: '💡 "s" means suited, "o" means offsuit. Beginner tip: Early position = premium hands only, late position = more flexibility.'
+        }
+    },
+    zh: {
+        title: 'QPDS',
+        subtitle: '量化德州扑克决策辅助系统',
+        beginner: {
+            title: '🚀 新手快速入门',
+            intro: '第一次使用？按以下步骤开始：',
+            step1: '选择底牌：点击左边"你的底牌"区域的空槽，然后从下方牌堆选择两张牌',
+            step2: '设置阶段：选择当前游戏阶段（建议新手从"翻前"开始）',
+            step3: '输入参数：设置底池100、跟注20、双方筹码各500',
+            step4: '选择位置：如不确定选择"按钮位(BTN)"',
+            step5: '获取建议：点击"获取决策建议"查看推荐行动',
+            dismiss: '我知道了'
+        },
+        lesson: {
+            heading: '无限注德州扑克：规则速览',
+            goal: {
+                title: '核心目标',
+                copy: '通过摊牌拿下最大牌力，或迫使所有对手弃牌，赢取底池筹码。'
+            },
+            structure: {
+                title: '完整流程',
+                copy: '每位玩家起手两张底牌，盲注注入底池，公共牌依次翻牌圈、转牌圈、河牌圈亮出，最多四轮下注。'
+            },
+            position: {
+                title: '位置与信息',
+                copy: '按钮位翻牌后最后行动，信息优势最大；盲注位置翻牌后需要优先行动。'
+            },
+            strategy: {
+                title: '量化思维',
+                copy: '胜率、底池赔率、风险偏好共同驱动理性决策，保持纪律避免情绪波动。'
+            },
+            cheatsheet: {
+                title: '牌桌速查宝典',
+                preflop: '翻前口令',
+                preflop1: '按钮位开局 3 倍盲注，用宽范围偷盲',
+                preflop2: '前位紧凶：仅顶级对子 + 强同花连牌',
+                preflop3: '大盲防守：只有牌价 ≥ 3:1 才考虑跟注',
+                flop: '翻牌读牌',
+                flop1: '干燥牌面：中等对子可持续下注压榨超对',
+                flop2: '湿润牌面：优先保护成手，适度缩小下注尺度',
+                flop3: '中顺/同花听牌：补牌数 ×4 ≈ 翻牌后命中率',
+                turn: '转牌决策',
+                turn1: 'SPR < 1.5：强牌可直接推满投入',
+                turn2: '遭遇加注：判断范围优势是否反转',
+                turn3: '半诈唬：确保弃牌率 × 底池 ≥ 本轮成本',
+                river: '河牌执行',
+                river1: '价值下注：确保更弱的牌愿意跟注',
+                river2: '精准诈唬：讲出强牌故事并阻断对手顶牌',
+                river3: '错过听牌：衡量弃牌率和摊牌价值再决定'
+            }
+        },
+        state: {
+            heading: '牌局设置',
+            hero: '你的底牌',
+            board: '公共牌',
+            parameters: '筹码与参数'
+        },
+        streets: {
+            PREFLOP: '翻前 (Preflop)',
+            FLOP: '翻牌圈 (Flop)',
+            TURN: '转牌圈 (Turn)',
+            RIVER: '河牌圈 (River)'
+        },
+        fields: {
+            pot: '底池大小',
+            toCall: '需要跟注',
+            heroStack: '你的筹码',
+            villainStack: '对手筹码',
+            numOpponents: '在局对手数',
+            position: '你的位置',
+            villainRange: '对手范围'
+        },
+        positionHelp: {
+            headsUp: '两人桌：庄家同时是小盲；每局结束后庄家按钮换到另一人。',
+            standard: '{players} 人桌：庄家后依次是小盲、大盲；每局结束按钮顺移一位。'
+        },
+        summary: {
+            heading: '当前输入概览',
+            items: {
+                pot: '底池大小',
+                toCall: '跟注金额',
+                heroStack: '你的筹码',
+                villainStack: '对手筹码',
+                street: '当前阶段',
+                position: '你的位置',
+                numOpponents: '在局对手',
+                risk: '风险偏好',
+                opponentModel: '对手画像'
+            }
+        },
+        placeholders: {
+            pot: '例如 100',
+            toCall: '例如 20',
+            heroStack: '例如 500',
+            villainStack: '例如 500',
+            villainRange: 'AA,KK,QQ,AKs'
+        },
+        risk: {
+            conservative: '保守',
+            aggressive: '激进'
+        },
+        buttons: {
+            recommend: '获取决策建议',
+            equity: '仅计算胜率',
+            reset: '重置牌面',
+            gameManual: '🃏 游戏手册',
+            apiConfig: '⚙️ API配置',
+            opponentConfig: '配置对手画像',
+            skip: '跳到牌局输入'
+        },
+        opponent: {
+            heading: '对手建模',
+            calloutHint: '梳理对手打法画像,系统会即时刷新策略解读',
+            aggression: {
+                label: '激进程度',
+                low: '偏被动',
+                high: '超激进'
+            },
+            tightness: {
+                label: '起手范围',
+                wide: '宽松',
+                narrow: '紧实'
+            },
+            bluff: {
+                label: '诈唬频率',
+                low: '罕见',
+                high: '频繁'
+            },
+            confidence: {
+                label: '桌面自信',
+                low: '犹豫',
+                high: '自信'
+            },
+            tilt: {
+                label: '情绪波动',
+                calm: '冷静',
+                hot: '接近失控'
+            },
+            bet: {
+                label: '最近下注占底池%',
+                placeholder: '例如 70'
+            },
+            action: {
+                label: '最近动作',
+                bet: '下注',
+                raise: '加注',
+                call: '跟注',
+                check: '过牌',
+                amount: '动作金额',
+                pot: '行动前底池'
+            },
+            notes: {
+                label: '额外备注',
+                placeholder: '例如：翻牌圈持续下注，河牌趋于紧凶'
+            },
+            insights: {
+                heading: '对手画像',
+                aggression: '激进指数',
+                betting: '下注压力',
+                psychology: '心理压强',
+                range: '范围优势'
+            }
+        },
+        status: {
+            apiLabel: '后端',
+            checking: '检测中…',
+            connected: '已连接',
+            failed: '无法连接'
+        },
+        analysis: {
+            stage: '当前阶段',
+            risk: '风险偏好',
+            cards: '牌面概览',
+            hero: '你的底牌',
+            board: '公共牌',
+            explanation: '策略解读',
+            opponent: '对手画像',
+            quick: {
+                cards: '牌面概览',
+                summary: '查看输入总览',
+                summaryHint: 'Summary',
+                strategy: '策略解读详情',
+                strategyHint: 'Playbook',
+                opponent: '对手画像洞察',
+                opponentHint: 'Villain profile'
+            }
+        },
+        analysisModal: {
+            summaryTitle: '当前输入概览',
+            strategyTitle: '策略解读',
+            opponentTitle: '对手画像洞察'
+        },
+        prompts: {
+            apiBase: '请输入后端 API 地址（例如 https://your-service.onrender.com）',
+            apiBaseInvalid: '请输入合法的 http(s) 地址。',
+            apiBaseCleared: '已恢复默认接口地址。'
+        },
+        deck: {
+            heading: '牌堆（点击选牌）',
+            hint: '先点击空槽再选择卡牌；被选中的卡牌会灰掉，点击槽位右上角的✕即可清除。'
+        },
+        loading: '正在为你量化牌局...',
+        result: {
+            action: '推荐行动',
+            confidence: '建议稳定性',
+            ev: '估算 EV',
+            breakEven: '盈亏平衡权益',
+            model: '策略模型',
+            approximation: '范围假设下的近似策略',
+            approximationNote: '动作频率用于表达混合策略近似，不代表完整无限注德州已经被精确求解。',
+            assumptions: '模型假设与边界',
+            assumptionItems: [
+                '对手底牌服从所填范围；留空时按均匀随机底牌处理。',
+                '下注尺度经过抽象，并未遍历完整博弈树。',
+                '弃牌率与未来下注来自启发式估计。',
+                '结果不是精确纳什均衡解。'
+            ]
+        },
+        factors: {
+            heading: '关键因子',
+            names: {
+                equity: '胜率 (Equity)',
+                pot_odds: '底池赔率',
+                hand_strength: '牌力评分',
+                position_factor: '位置优势',
+                stack_to_pot_ratio: 'SPR',
+                opponent_aggression: '对手激进度',
+                opponent_tightness: '对手紧凶度',
+                betting_pressure: '下注压力',
+                board_pressure: '牌面压力',
+                range_advantage: '范围优势',
+                psychological_pressure: '心理压强',
+                bluff_tendency: '诈唬倾向',
+                fold_equity: '弃牌率',
+                outs: '补牌数',
+                board_wetness: '公共牌协调度',
+                effective_stack: '有效筹码',
+                draw_probability: '听牌命中率',
+                implied_odds: '隐含赔率',
+                pot_commitment: '底池投入度'
+            }
+        },
+        opponentModal: {
+            title: '对手画像配置',
+            apply: '应用设置',
+            cancel: '取消'
+        },
+        errors: {
+            missingCards: '请先选择两张唯一底牌，再进行分析。',
+            boardRequirement: '当前阶段需要匹配数量的公共牌，请补全或调整阶段。'
+        },
+        manual: {
+            title: '德州扑克游戏手册',
+            basicRules: '基本规则',
+            basicRulesText: '德州扑克（Texas Hold\'em）是一种流行的扑克变体，每位玩家发2张底牌，通过与5张公共牌结合组成最佳的5张牌型。',
+            gameFlow: '游戏流程',
+            preflop: '翻前（Pre-flop）',
+            preflopDesc: '每位玩家获得2张底牌，根据牌力决定跟注、加注或弃牌',
+            flop: '翻牌（Flop）',
+            flopDesc: '发出前3张公共牌，进行新一轮下注',
+            turn: '转牌（Turn）',
+            turnDesc: '发出第4张公共牌，继续下注',
+            river: '河牌（River）',
+            riverDesc: '发出第5张公共牌，最后一轮下注',
+            showdown: '摊牌（Showdown）',
+            showdownDesc: '比较牌型大小，最大牌型获胜',
+            handRankings: '牌型排名（从大到小）',
+            royalFlush: '皇家同花顺',
+            straightFlush: '同花顺',
+            fourOfKind: '四条',
+            fullHouse: '葫芦',
+            flush: '同花',
+            straight: '顺子',
+            threeOfKind: '三条',
+            twoPair: '两对',
+            onePair: '一对',
+            highCard: '高牌',
+            keyConcepts: '关键概念',
+            potOdds: '底池赔率（Pot Odds）',
+            potOddsDesc: '当前跟注所需筹码与底池大小的比例',
+            impliedOdds: '隐含赔率（Implied Odds）',
+            impliedOddsDesc: '考虑后续可能赢得筹码的赔率',
+            position: '位置（Position）',
+            positionDesc: '相对于庄家位置，后位置有信息优势',
+            spr: '筹码-底池比（SPR）',
+            sprDesc: '有效筹码除以底池大小',
+            draws: '听牌（Draw）',
+            drawsDesc: '需要特定牌才能成牌的牌型',
+            positions: '位置详解',
+            positionsIntro: '在德州扑克中，你相对于庄家按钮的位置决定了行动顺序，是影响策略的关键因素：',
+            orbitTitle: '先看懂一圈怎么轮',
+            orbit1: '先找庄家按钮 D；它不是固定玩家，每局结束后按发牌方向移动一位。',
+            orbit2: '按钮后的两位依次是小盲 SB、大盲 BB；大盲后的第一位是翻前最先行动的 UTG。',
+            orbit3: '从按钮往前倒数依次是 CO、HJ、LJ；人数少时，较远的位置名称会自然消失。',
+            orbit4: '平常说“坐一圈”，就是让每个人各当一次庄家；同一个玩家每局的位置都会变化。',
+            orbit5: '两人单挑是例外：庄家同时是小盲，翻前先行动、翻后后行动。',
+            earlyPositions: '前位（Early Position）- 最先行动',
+            utg: 'UTG（枪口位）',
+            utgDesc: '翻前第一个行动，信息最少，需要最强的牌',
+            utg1: 'UTG+1',
+            utg1Desc: '第二个行动位置，仍然需要较强手牌',
+            utg2: 'UTG+2',
+            utg2Desc: '可以略微放宽手牌要求',
+            middlePositions: '中位（Middle Position）',
+            mp1: 'MP1（中间位1）',
+            mp1Desc: '可以玩更多边际手牌',
+            mp2: 'MP2（中间位2）',
+            mp2Desc: '位置开始变得有利',
+            mp3: 'MP3（中间位3）',
+            mp3Desc: '接近晚位的优势',
+            latePositions: '后位（Late Position）- 信息优势',
+            lj: 'LJ（劫匪位）',
+            ljDesc: '可以观察前面玩家行动后决策',
+            hj: 'HJ（劫持位）',
+            hjDesc: '非常有利的位置，可以偷盲',
+            co: 'CO（截断位）',
+            coDesc: '仅次于按钮位的优势位置',
+            btn: 'BTN（按钮位）',
+            btnDesc: '翻后永远最后行动，最佳位置',
+            blindPositions: '盲注位（Blind Positions）',
+            sb: 'SB（小盲位）',
+            sbDesc: '翻后第一个行动，位置最差但已投入一半大盲',
+            bb: 'BB（大盲位）',
+            bbDesc: '翻前最后行动，翻后第二个行动',
+            positionStrategy: '位置策略要点',
+            tip1: '前位需要更强的起手牌，因为后面还有很多玩家要行动',
+            tip2: '后位可以玩更多投机性手牌，观察对手行动后再决策',
+            tip3: '按钮位是最有利位置，可以用更宽的范围加注和偷盲',
+            tip4: '盲注位置翻后不利，但翻前已有投入要考虑底池赔率',
+            strategies: '常用策略概念',
+            tag: '紧凶（TAG）',
+            tagDesc: '只玩强牌但玩得激进',
+            lag: '松凶（LAG）',
+            lagDesc: '玩较多牌型且激进下注',
+            valueBet: '价值下注',
+            valueBetDesc: '有强牌时下注获取价值',
+            bluff: '诈唬（Bluff）',
+            bluffDesc: '用弱牌下注迫使对手弃牌',
+            semiBluff: '半诈唬',
+            semiBluffDesc: '用听牌下注，既可能成牌也可能让对手弃牌',
+            startingHands: '新手起手牌建议',
+            startingHandsIntro: '作为新手，建议只玩以下强牌，避免复杂决策：',
+            premiumHands: '顶级强牌（任何位置都可以玩）',
+            strongHands: '强牌（中后位可以玩）',
+            speculativeHands: '投机牌（仅后位考虑）',
+            handTips: '💡 "s"表示同花色，"o"表示不同花色。新手建议：前位只玩顶级强牌，后位可以适当放宽。'
+        }
+    }
+};
+
+translations.zh.design={heroCopy:'把直觉带到牌桌。把判断交给证据。\n从手牌权益，到下一步选择。',start:'进入策略工作室',replay:'导入一手牌 ↘',readout:'选好牌面，看看数字怎么说。',learn:'规则与策略，随手查阅。',poker:'去 DPoker，和朋友开一桌 ↗'};
+translations.en.design={heroCopy:'Bring your instinct. Back it with evidence.\nFrom hand equity to your next move.',start:'Enter the decision room',replay:'Import a hand ↘',readout:'Build your hand. Let the numbers speak.',learn:'A little knowledge. A better hand.',poker:'Meet your friends at DPoker ↗'};
+translations.zh.buttons.gameManual='游戏手册';translations.zh.buttons.apiConfig='连接设置';
+translations.en.buttons.gameManual='The handbook';translations.en.buttons.apiConfig='Connection';

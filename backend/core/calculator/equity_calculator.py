@@ -9,8 +9,28 @@ from collections import OrderedDict
 from typing import List, Tuple, Optional, Set
 from itertools import combinations, product
 import hashlib
+import math
+from dataclasses import dataclass
 
 from ..evaluator import HandEvaluator, Card
+
+
+@dataclass(frozen=True)
+class EquityEstimate:
+    equity: float
+    samples: int
+    standard_error: float
+    method: str
+
+    def to_dict(self):
+        margin = 1.96 * self.standard_error
+        return {
+            'equity': self.equity,
+            'iterations': self.samples,
+            'standard_error': self.standard_error,
+            'method': self.method,
+            'confidence_interval_95': [max(0.0, self.equity - margin), min(1.0, self.equity + margin)],
+        }
 
 
 class Range:
@@ -78,6 +98,8 @@ class Range:
         rank1 = self._rank_from_char(hand_str[0])
         rank2 = self._rank_from_char(hand_str[1])
 
+        if rank1 < rank2:
+            rank1, rank2 = rank2, rank1
         if rank1 == rank2:
             return  # Skip pairs
 
@@ -153,7 +175,13 @@ class EquityCalculator:
                 deck.append(Card(rank, suit))
         return deck
 
-    def calculate_equity(
+    def calculate_equity(self, hero_cards, villain_range=None, board=None,
+                         num_opponents=1, iterations=10000, method='monte_carlo') -> float:
+        return self.calculate_equity_stats(
+            hero_cards, villain_range, board, num_opponents, iterations, method
+        ).equity
+
+    def calculate_equity_stats(
         self,
         hero_cards: List[Card],
         villain_range: Optional[Range] = None,
@@ -183,6 +211,15 @@ class EquityCalculator:
         if num_opponents < 1:
             raise ValueError("At least one opponent is required")
 
+        if len(hero_cards) != 2 or len(board) not in (0, 3, 4, 5):
+            raise ValueError("Expected two hole cards and 0, 3, 4 or 5 board cards")
+        if len(set(hero_cards + board)) != len(hero_cards + board):
+            raise ValueError("Duplicate cards detected in input")
+        if num_opponents > 8:
+            raise ValueError("At most eight opponents are supported")
+        if method not in ('monte_carlo', 'exact'):
+            raise ValueError("Unknown equity method")
+
         # Create cache key
         cache_key = self._create_cache_key(
             hero_cards,
@@ -201,9 +238,10 @@ class EquityCalculator:
         available_deck = [card for card in self.deck if card not in known_cards]
 
         if method == 'exact' and self._can_use_exact(villain_range, len(board), num_opponents):
-            equity = self._calculate_exact_equity(
+            value = self._calculate_exact_equity(
                 hero_cards, villain_range, board, available_deck
             )
+            equity = EquityEstimate(value, 0, 0.0, 'exact')
         else:
             equity = self._calculate_monte_carlo_equity(
                 hero_cards, villain_range, board, available_deck,
@@ -244,7 +282,7 @@ class EquityCalculator:
         ]
 
         if not villain_hands:
-            return 1.0
+            raise ValueError("Opponent range has no legal hands after card removal")
 
         wins = 0
         ties = 0
@@ -301,7 +339,8 @@ class EquityCalculator:
         iterations: int
     ) -> float:
         """Calculate equity using Monte Carlo simulation"""
-        equity_sum = 0.0
+        mean = 0.0
+        m2 = 0.0
         trials = 0
 
         precomputed_range = None
@@ -312,46 +351,30 @@ class EquityCalculator:
                 if not any(card in known_cards for card in hand)
             ]
             if not precomputed_range:
-                return 1.0
+                raise ValueError("Opponent range has no legal hands after card removal")
 
-        for _ in range(iterations):
-            sim_deck = available_deck.copy()
-            random.shuffle(sim_deck)
+        if precomputed_range is not None and len({c for h in precomputed_range for c in h}) < num_opponents * 2:
+            raise ValueError("Opponent ranges cannot form a legal joint deal")
 
-            villain_hands_only = []
-
+        # Sample independent ranges, then reject the entire colliding deal.
+        # Sequentially choosing from the remaining range biases joint holdings.
+        attempts = 0
+        while trials < iterations and attempts < max(1000, iterations * 50):
+            attempts += 1
             if precomputed_range is not None:
-                range_candidates = precomputed_range.copy()
-                used_cards = set()
-                success = True
-
-                for _ in range(num_opponents):
-                    valid_hands = [
-                        hand for hand in range_candidates
-                        if all(card not in used_cards for card in hand)
-                    ]
-                    if not valid_hands:
-                        success = False
-                        break
-                    chosen = random.choice(valid_hands)
-                    villain_hands_only.append(list(chosen))
-                    used_cards.update(chosen)
-                    range_candidates.remove(chosen)
-
-                if not success:
+                chosen = [random.choice(precomputed_range) for _ in range(num_opponents)]
+                used_cards = {card for hand in chosen for card in hand}
+                if len(used_cards) != num_opponents * 2:
                     continue
-
-                # Remove villain cards from the deck to avoid reusing them on the board
-                sim_deck = [card for card in sim_deck if card not in used_cards]
+                villain_hands_only = [list(hand) for hand in chosen]
+                sim_deck = [card for card in available_deck if card not in used_cards]
+                random.shuffle(sim_deck)
             else:
-                needed_cards = num_opponents * 2
-                if len(sim_deck) < needed_cards:
-                    continue
-                sampled = sim_deck[:needed_cards]
-                villain_hands_only = [
-                    sampled[i * 2:(i + 1) * 2] for i in range(num_opponents)
-                ]
-                sim_deck = sim_deck[needed_cards:]
+                sim_deck = available_deck.copy()
+                random.shuffle(sim_deck)
+                sampled = sim_deck[:num_opponents * 2]
+                villain_hands_only = [sampled[i * 2:(i + 1) * 2] for i in range(num_opponents)]
+                sim_deck = sim_deck[num_opponents * 2:]
 
             cards_needed = 5 - len(board)
             if len(sim_deck) < cards_needed:
@@ -376,13 +399,15 @@ class EquityCalculator:
                 elif result == 0:
                     tied_opponents += 1
 
-            if not hero_lost:
-                equity_sum += 1.0 / (tied_opponents + 1)
+            share = 0.0 if hero_lost else 1.0 / (tied_opponents + 1)
+            delta = share - mean
+            mean += delta / trials
+            m2 += delta * (share - mean)
 
-        if trials == 0:
-            return 0.5
-
-        return equity_sum / trials
+        if trials < 2:
+            raise ValueError("Opponent ranges have no sufficiently sampled legal joint deal; widen the range")
+        standard_error = math.sqrt(max(0.0, m2 / (trials - 1) / trials))
+        return EquityEstimate(mean, trials, standard_error, 'monte_carlo')
 
     def _create_cache_key(
         self,

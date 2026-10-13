@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
-const source = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+const source = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8') + readFileSync(resolve(process.cwd(), 'app.js'), 'utf8');
 const positionDataMatch = source.match(
   /<script type="application\/json" id="positionModelData">([\s\S]*?)<\/script>/,
 );

@@ -300,15 +300,16 @@ class HandEvaluator:
             if new_rank == HandRank.FLUSH and current_rank.value < HandRank.FLUSH.value:
                 outs['flush_draw'] += 1
             elif (
-                new_rank in (HandRank.STRAIGHT, HandRank.STRAIGHT_FLUSH)
+                new_rank in (HandRank.STRAIGHT, HandRank.STRAIGHT_FLUSH, HandRank.ROYAL_FLUSH)
                 and current_rank.value < HandRank.STRAIGHT.value
             ):
                 outs['straight_draw'] += 1
-            elif new_rank == HandRank.THREE_OF_A_KIND:
+            elif new_rank == HandRank.THREE_OF_A_KIND and any(candidate.rank == c.rank for c in hole_cards):
                 outs['trips'] += 1
-            elif new_rank == HandRank.TWO_PAIR:
+            elif new_rank == HandRank.TWO_PAIR and any(candidate.rank == c.rank for c in hole_cards):
                 outs['two_pair'] += 1
             else:
-                outs['other'] += 1
+                # Kicker improvements and generic made-hand changes are not draw outs.
+                pass
 
         return outs

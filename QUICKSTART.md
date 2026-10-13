@@ -24,7 +24,7 @@ python3 run.py
 - 安装所有依赖
 - 启动后端 API（http://localhost:8080）
 
-**启动成功后**：用浏览器打开 `frontend/index.html` 即可使用。
+**启动成功后**：用浏览器访问 `http://localhost:8080` 即可使用。
 
 > 按 `Ctrl+C` 停止服务
 
@@ -51,7 +51,7 @@ python -m backend.api.app
 
 API 将在 http://localhost:8080 启动
 
-**打开前端**：直接在浏览器中打开 `frontend/index.html`
+**打开前端**：在浏览器中访问 `http://localhost:8080`
 
 ---
 
