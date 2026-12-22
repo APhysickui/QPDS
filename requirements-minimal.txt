@@ -1,3 +1,5 @@
-Flask>=2.3.2,<3.0
-flask-cors>=4.0.0,<5.0
-numpy>=1.26.4,<2.0
+# Web/API runtime. Python 3.8 uses the last compatible Flask-CORS line.
+Flask>=3.0.3,<4
+flask-cors>=4.0.2,<5; python_version < "3.9"
+flask-cors>=6.0.2,<7; python_version >= "3.9"
+gunicorn>=23.0,<28; sys_platform != "win32"

@@ -14,15 +14,16 @@ from datetime import datetime
 def venv_executables(venv_path):
     """Return the platform-specific Python and pip paths for a venv."""
     scripts_dir = "Scripts" if sys.platform == "win32" else "bin"
+    suffix = ".exe" if sys.platform == "win32" else ""
     return (
-        os.path.join(venv_path, scripts_dir, "python"),
-        os.path.join(venv_path, scripts_dir, "pip"),
+        os.path.join(venv_path, scripts_dir, "python" + suffix),
+        os.path.join(venv_path, scripts_dir, "pip" + suffix),
     )
 
 
 def venv_is_usable(python):
     """Check that an existing venv still points to a runnable interpreter."""
-    if not os.path.isfile(python):
+    if not os.path.isfile(python) or not os.access(python, os.X_OK):
         return False
     result = subprocess.run(
         [python, "--version"],
@@ -36,7 +37,7 @@ def venv_is_usable(python):
 def dependencies_are_available(python):
     """Avoid network/package work when runtime dependencies already import."""
     result = subprocess.run(
-        [python, "-c", "import flask, flask_cors, numpy"],
+        [python, "-c", "import flask, flask_cors; from backend.api.app import app"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         check=False,
@@ -49,6 +50,8 @@ def main():
     print("=" * 50)
     print()
 
+    # Always resolve the environment and entry point relative to this checkout.
+    os.chdir(os.path.dirname(os.path.abspath(__file__)))
     # Check Python version
     if sys.version_info < (3, 8):
         print("❌ Error: Python 3.8+ is required")
@@ -57,7 +60,7 @@ def main():
     print(f"✅ Python {sys.version.split()[0]} detected")
 
     # Check whether the existing venv is usable, not just whether it exists.
-    venv_path = "venv"
+    venv_path = ".venv" if venv_is_usable(venv_executables(".venv")[0]) else "venv"
     python, pip = venv_executables(venv_path)
     if os.path.exists(venv_path) and not venv_is_usable(python):
         timestamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -70,16 +73,15 @@ def main():
         subprocess.run([sys.executable, "-m", "venv", venv_path], check=True)
         python, pip = venv_executables(venv_path)
 
-    if not os.path.exists(pip):
-        print("📦 Bootstrapping pip inside virtual environment...")
-        subprocess.run([python, "-m", "ensurepip", "--upgrade"], check=True)
-
     if dependencies_are_available(python):
         print("Runtime dependencies already installed")
     else:
+        if not os.path.exists(pip):
+            print("📦 Bootstrapping pip inside virtual environment...")
+            subprocess.run([python, "-m", "ensurepip", "--upgrade"], check=True)
         print("📦 Installing dependencies...")
         subprocess.run(
-            [python, "-m", "pip", "install", "-q", "-r", "requirements.txt"],
+            [python, "-m", "pip", "install", "-q", "-r", "requirements-minimal.txt"],
             check=True,
         )
 
@@ -93,13 +95,13 @@ def main():
     print(f"API: http://localhost:{port}")
     print(f"Health Check: http://localhost:{port}/health")
     print()
-    print("Open http://localhost:8080 in your browser to use the UI")
+    print(f"Open http://localhost:{port} in your browser to use the UI")
     print("Press Ctrl+C to stop the server")
     print("=" * 50)
 
     # Start the backend
     try:
-        subprocess.run([python, "-m", "backend.api.app"], env=env)
+        raise SystemExit(subprocess.call([python, "-m", "backend.api"], env=env))
     except KeyboardInterrupt:
         print("\n👋 QPDS stopped")
 
