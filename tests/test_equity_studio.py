@@ -237,3 +237,71 @@ def test_hand_history_validation_and_side_pot_survive_round_trip():
             situation[key] = value
             assert parse(raw).status_code == 400
             situation[key] = before
+
+
+@pytest.mark.parametrize('text', ['TT+,AQo+,AKs', 'T9s-QJs,AA', 'A2+,K2+', '22+'])
+def test_constrained_eight_player_ranges_return_all_samples(text):
+    result = EquityCalculator().calculate_equity_stats(
+        cards('2s 2h'), Range(text), num_opponents=8, iterations=10_000)
+    assert result.samples == 10_000
+
+
+def test_full_suit_ladder_cannot_supply_five_aces():
+    with pytest.raises(ValueError, match='legal joint deal'):
+        EquityCalculator().calculate_equity_stats(
+            cards('2s 2h'), Range('A2+'), num_opponents=5, iterations=1000)
+
+
+def test_counted_sampler_matches_independent_small_deal_enumeration():
+    # Across varied graphs, every feasible deal should be reachable with the
+    # same weight. Exhaust possible random choices and multiply conditional
+    # probabilities as exact fractions instead of relying on a random tolerance.
+    from collections import defaultdict
+    from fractions import Fraction
+
+    class NextChoice(Exception):
+        pass
+
+    class Prefix:
+        def __init__(self, values):
+            self.values = iter(values)
+
+        def randrange(self, total):
+            try:
+                return next(self.values)
+            except StopIteration:
+                raise NextChoice(total)
+
+    def distribution(sampler, choices, prob, observed):
+        try:
+            deal = tuple(sorted(sampler(Prefix(choices))))
+        except NextChoice as choice:
+            total = choice.args[0]
+            for value in range(total):
+                distribution(sampler, choices + [value], prob / total, observed)
+        else:
+            observed[deal] += prob
+
+    rng = random.Random(71)
+    deck = [1 << i for i in range(8)]
+    all_hands = [a | b for a, b in combinations(deck, 2)]
+    for n in (2, 3):
+        for _ in range(18):
+            hands = sorted(rng.sample(all_hands, 7))
+            expected = [combo for combo in combinations(hands, n)
+                        if all(not a & b for a, b in combinations(combo, 2))]
+            if not expected:
+                with pytest.raises(ValueError, match='legal joint deal'):
+                    small_range_sampler(hands, n)
+                continue
+            observed = defaultdict(Fraction)
+            distribution(small_range_sampler(hands, n), [], Fraction(1), observed)
+            assert observed == {deal: Fraction(1, len(expected)) for deal in expected}
+
+
+def test_opponent_model_preserves_free_action_as_zero():
+    from backend.core.engine.opponent_model import OpponentModel
+    profile = OpponentModel()._collect_observations(None, [
+        dict(actor='opponent', action='check', amount=0, pot=50)
+    ])
+    assert profile[0]['bet_ratio'] == 0

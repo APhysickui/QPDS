@@ -12,6 +12,7 @@ setup(
     name="qpds",
     version="1.1.0",
     author="QPDS Team",
+    license="MIT",
     description="Quantitative Poker Decision System",
     long_description=long_description,
     long_description_content_type="text/markdown",
@@ -25,7 +26,6 @@ setup(
     classifiers=[
         "Development Status :: 3 - Alpha",
         "Intended Audience :: Developers",
-        "License :: OSI Approved :: MIT License",
         "Operating System :: OS Independent",
         "Programming Language :: Python :: 3",
         "Programming Language :: Python :: 3.8",

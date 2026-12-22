@@ -49,7 +49,7 @@ class DecisionEngine:
     def _calculate_call_ev(self, state, factors):
         return factors.equity * (state.pot_size + state.to_call) - state.to_call
 
-    def _raise_breakdown(self, state, factors, amount):
+    def _raise_breakdown(self, state: GameState, factors: Factors, amount: float) -> Dict[str, float]:
         """If called, uncalled excess is returned and at most one opponent pays."""
         at_risk = min(amount, state.to_call + state.villain_stack)
         opponent_call = max(0.0, at_risk - state.to_call)

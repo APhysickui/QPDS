@@ -189,9 +189,9 @@ class OpponentModel:
                 if actor not in ('villain', 'opponent', 'sb', 'bb', 'btn', 'co', 'hj', 'lj', 'mp', 'mp1', 'mp2', 'mp3'):
                     continue
                 kind = (entry.get('action') or entry.get('type') or '').lower()
-                if kind not in ('bet', 'raise', 'call', 'check', 'all-in', 'allin'):
+                if kind not in ('bet', 'raise', 'call', 'check', 'all-in', 'allin', 'all_in'):
                     continue
-                amount = entry.get('amount') or entry.get('size')
+                amount = entry.get('amount', entry.get('size'))
                 pot = entry.get('pot') or entry.get('pot_before')
                 bet_ratio = None
                 if amount is not None and pot:
@@ -205,7 +205,7 @@ class OpponentModel:
         if not observations:
             return 0.5
 
-        aggressive_actions = sum(1 for obs in observations if obs['action'] in ('bet', 'raise', 'all-in', 'allin'))
+        aggressive_actions = sum(1 for obs in observations if obs['action'] in ('bet', 'raise', 'all-in', 'allin', 'all_in'))
         passive_actions = sum(1 for obs in observations if obs['action'] in ('call', 'check'))
         total = aggressive_actions + passive_actions
         if total == 0:
