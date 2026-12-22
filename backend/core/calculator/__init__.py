@@ -1,7 +1,5 @@
-"""
-Calculator module for equity and odds calculations
-"""
+"""Equity, ranges, and pot odds."""
+from .equity_calculator import DEFAULT_ITERATIONS, METHODS, EquityCalculator, EquityEstimate
+from .ranges import Range
 
-from .equity_calculator import EquityCalculator, Range
-
-__all__ = ['EquityCalculator', 'Range']
+__all__ = ['EquityCalculator', 'EquityEstimate', 'Range', 'DEFAULT_ITERATIONS', 'METHODS']

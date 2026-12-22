@@ -3,13 +3,15 @@ Factor Engine Module
 Calculates all quantitative factors for decision making
 """
 
-from typing import Dict, List, Optional, Tuple, Any
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 from dataclasses import dataclass, asdict, field
-import numpy as np
 from enum import Enum
 
+if TYPE_CHECKING:
+    import numpy as np
+
 from ..evaluator import HandEvaluator, Card
-from ..calculator import EquityCalculator, Range
+from ..calculator import DEFAULT_ITERATIONS, EquityCalculator, EquityEstimate, Range
 from .opponent_model import OpponentModel, OpponentInsights
 
 
@@ -56,6 +58,9 @@ class GameState:
     hero_bet: float = 0.0
     min_raise: Optional[float] = None  # Minimum full raise increment, not raise-to amount.
     can_raise: bool = True
+    equity_method: str = 'auto'
+    iterations: int = DEFAULT_ITERATIONS
+    continuing_range: Optional[Range] = None
 
 
 @dataclass
@@ -63,7 +68,7 @@ class Factors:
     """All calculated factors"""
     # Core factors
     hand_strength: float        # [0, 1] - Basic hand strength
-    equity: float               # [0, 1] - Win probability vs range
+    equity: float               # [0, 1] - Expected pot share vs range
     pot_odds: float            # [0, 1] - Required equity to call
 
     # Stack factors
@@ -103,12 +108,20 @@ class Factors:
     street: int = 0                # Current street (0-3)
     pot_commitment: float = 0.0      # [0, 1] - How committed we are
 
+    # Optional explicit response model for heads-up bets/raises.
+    called_equity: Optional[float] = None
+    continuing_combos: Optional[int] = None
+
     def to_dict(self) -> Dict:
         """Convert to dictionary"""
         return asdict(self)
 
-    def to_vector(self) -> np.ndarray:
+    def to_vector(self) -> 'np.ndarray':
         """Convert to feature vector for ML models"""
+        try:
+            import numpy as np
+        except ImportError as exc:
+            raise ImportError("Install numpy or qpds[ml] to export factor vectors") from exc
         return np.array([
             self.hand_strength,
             self.equity,
@@ -152,6 +165,8 @@ class FactorEngine:
         self.evaluator = evaluator or HandEvaluator()
         self.equity_calculator = equity_calculator or EquityCalculator(self.evaluator)
         self._opponent_model = OpponentModel()
+        self.last_equity_estimate: Optional[EquityEstimate] = None
+        self.last_continuing_estimate: Optional[EquityEstimate] = None
         self._latest_opponent_insights: Optional[OpponentInsights] = None
 
     def calculate_factors(
@@ -169,6 +184,8 @@ class FactorEngine:
         Returns:
             Factors object with all calculated values
         """
+        self.last_equity_estimate = self.last_continuing_estimate = None
+        self._validate_continuing_range(game_state)
         # Calculate core factors
         hand_strength = self._calculate_hand_strength(game_state)
         equity = self._calculate_equity(game_state)
@@ -211,6 +228,21 @@ class FactorEngine:
             opponent_insights, game_state
         )
 
+        # Model all opponents folding, not an unadjusted per-player prior.
+        fold_equity *= max(0.4, 1 - opponent_insights.range_advantage * 0.3)
+        fold_equity *= max(0.45, 1 - opponent_insights.board_pressure * 0.25)
+        fold_equity *= 1 - opponent_insights.bluff_tendency * 0.15
+        fold_equity = fold_equity ** game_state.num_opponents
+        called_equity = continuing_combos = None
+        if game_state.continuing_range is not None:
+            self.last_continuing_estimate = self.equity_calculator.calculate_equity_stats(
+                game_state.hero_cards, game_state.continuing_range, game_state.board,
+                iterations=game_state.iterations, method=game_state.equity_method,
+            )
+            called_equity = self.last_continuing_estimate.equity
+            continuing_combos = self.last_continuing_estimate.legal_combos
+            fold_equity = 1 - continuing_combos / self.last_equity_estimate.legal_combos
+
         # Meta factors
         pot_commitment = self._calculate_pot_commitment(game_state)
 
@@ -229,6 +261,8 @@ class FactorEngine:
             draw_probability=draw_prob,
             implied_odds=implied_odds,
             fold_equity=fold_equity,
+            called_equity=called_equity,
+            continuing_combos=continuing_combos,
             opponent_aggression=opp_aggression,
             opponent_tightness=opp_tightness,
             betting_pressure=opponent_insights.betting_pressure,
@@ -293,15 +327,33 @@ class FactorEngine:
 
         return min(0.9, max(0.05, strength))
 
+    @staticmethod
+    def _validate_continuing_range(state):
+        if state.continuing_range is None:
+            return
+        if state.num_opponents != 1:
+            raise ValueError('continuing_range requires exactly one opponent')
+        blocked = set(state.hero_cards + state.board)
+        legal = {hand for hand in state.continuing_range.get_hands() if blocked.isdisjoint(hand)}
+        if not legal:
+            raise ValueError('continuing_range has no legal hands after card removal')
+        if state.villain_range is not None and not legal <= state.villain_range.get_hands():
+            raise ValueError('continuing_range must be a subset of villain_range after card removal')
+
     def _calculate_equity(self, game_state: GameState) -> float:
-        """Calculate equity against opponent range"""
-        return self.equity_calculator.calculate_equity(
+        options = dict(
             hero_cards=game_state.hero_cards,
             villain_range=game_state.villain_range,
             board=game_state.board,
             num_opponents=game_state.num_opponents,
-            iterations=5000  # Reduced for speed
+            iterations=game_state.iterations,
+            method=game_state.equity_method,
         )
+        if not hasattr(self.equity_calculator, 'calculate_equity_stats'):
+            # Keep support for injected scalar estimators.
+            return self.equity_calculator.calculate_equity(**options)
+        self.last_equity_estimate = self.equity_calculator.calculate_equity_stats(**options)
+        return self.last_equity_estimate.equity
 
     def _calculate_pot_odds(self, game_state: GameState) -> float:
         """Calculate pot odds"""
@@ -357,12 +409,9 @@ class FactorEngine:
 
         # Check for straight possibilities
         unique_ranks = sorted(set(ranks))
-        straight_possible = False
-        if len(unique_ranks) >= 3:
-            for i in range(len(unique_ranks) - 2):
-                if unique_ranks[i+2] - unique_ranks[i] <= 4:
-                    straight_possible = True
-                    break
+        # An ace can also form the low end of A-2-3-4-5.
+        windows = ([1] if 14 in ranks else []) + unique_ranks
+        straight_possible = any(end - start <= 4 for start, end in zip(windows, windows[2:]))
 
         # Check for paired board
         paired = len(ranks) != len(set(ranks))
@@ -440,7 +489,9 @@ class FactorEngine:
         future_bet_multiplier = 0.25 + aggression * 0.4 + betting_pressure * 0.35
         future_bet_multiplier = min(1.5, max(0.1, future_bet_multiplier))
 
-        expected_future_bets = game_state.pot_size * future_bet_multiplier
+        expected_future_bets = min(game_state.pot_size * future_bet_multiplier,
+                                   max(0, game_state.hero_stack - game_state.to_call),
+                                   game_state.villain_stack)
 
         effective_pot = game_state.pot_size + expected_future_bets * draw_probability
 

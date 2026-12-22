@@ -49,30 +49,38 @@ class DecisionEngine:
     def _calculate_call_ev(self, state, factors):
         return factors.equity * (state.pot_size + state.to_call) - state.to_call
 
+    def _raise_breakdown(self, state, factors, amount):
+        """If called, uncalled excess is returned and at most one opponent pays."""
+        at_risk = min(amount, state.to_call + state.villain_stack)
+        opponent_call = max(0.0, at_risk - state.to_call)
+        equity = factors.called_equity if factors.called_equity is not None else factors.equity
+        called_ev = equity * (state.pot_size + at_risk + opponent_call) - at_risk
+        fold = factors.fold_equity
+        return {
+            'effective_investment': at_risk,
+            'opponent_call': opponent_call,
+            'fold_probability': fold,
+            'called_equity': equity,
+            'called_ev': called_ev,
+            'expected_value': fold * state.pot_size + (1 - fold) * called_ev,
+        }
+
     def _calculate_raise_ev(self, state, factors, amount=None):
         if amount is None:
             amount = min(state.hero_stack, state.to_call + state.villain_stack,
                          state.to_call + state.pot_size + state.to_call)
-        fold_probability = factors.fold_equity * max(0.4, 1 - factors.range_advantage * 0.3)
-        fold_probability *= max(0.45, 1 - factors.board_pressure * 0.25)
-        fold_probability *= 1 - factors.bluff_tendency * 0.15
-        # All opponents must fold. The called branch approximates one caller;
-        # side pots and conditional continuing ranges require a richer model.
-        fold_probability = fold_probability ** state.num_opponents
-        effective_investment = min(amount, state.to_call + state.villain_stack)
-        opponent_call = max(0.0, effective_investment - state.to_call)
-        called_ev = factors.equity * (state.pot_size + effective_investment + opponent_call) - effective_investment
-        return fold_probability * state.pot_size + (1 - fold_probability) * called_ev
+        return self._raise_breakdown(state, factors, amount)['expected_value']
 
     def _candidates(self, state, factors):
         candidates = []
 
-        def add(action, amount, ev):
+        def add(action, amount, expected_value, **details):
             candidates.append({
                 'action': action.value, 'amount': amount,
                 'raise_to': state.hero_bet + amount if action in (Action.RAISE, Action.ALL_IN) else None,
-                'expected_value': ev,
-                'utility': ev - self._calculate_risk_adjustment() * amount,
+                'expected_value': expected_value,
+                'utility': expected_value - self._calculate_risk_adjustment() * details.get('effective_investment', amount),
+                **details,
             })
 
         if state.to_call:
@@ -86,17 +94,17 @@ class DecisionEngine:
         increment = state.min_raise if state.min_raise is not None else max(1.0, state.to_call)
         minimum = state.to_call + increment
         if state.can_raise and maximum > state.to_call and state.villain_stack > 0:
-            amounts = {round(min(maximum, max(minimum, state.to_call +
-                        (state.pot_size + state.to_call) * fraction)), 2)
+            # Clamp *after* rounding: a fractional stack must never be exceeded.
+            amounts = {min(maximum, max(minimum, round(state.to_call +
+                        (state.pot_size + state.to_call) * fraction, 2)))
                        for fraction in (0.33, 0.66, 1.0)}
-            if maximum == state.hero_stack:
-                amounts.add(maximum)
+            amounts.add(maximum)
             for amount in sorted(amounts):
                 # Only the hero's genuine all-in may be an incomplete raise.
                 if amount <= state.to_call or (amount < minimum and amount != state.hero_stack):
                     continue
                 action = Action.ALL_IN if amount == state.hero_stack else Action.RAISE
-                add(action, amount, self._calculate_raise_ev(state, factors, amount))
+                add(action, amount, **self._raise_breakdown(state, factors, amount))
         return candidates
 
     def _distribution(self, state, candidates):
@@ -126,7 +134,9 @@ class DecisionEngine:
         assumptions = [
             'Uses the supplied opponent range' if game_state.villain_range else 'Assumes uniformly random opponent hole cards',
             'EV assumes equity realization; future betting and continuing-range changes are not solved',
-            'Raise EV uses the displayed investment and a heuristic all-opponents-fold rate',
+            ('The same continuing range applies to every size; other legal holdings fold'
+             if game_state.continuing_range is not None else
+             'Raise EV uses the displayed investment and a heuristic all-opponents-fold rate'),
             'Action weights are a softmax of risk-adjusted EV, not Nash-equilibrium frequencies',
             'Draw completion cards are not guaranteed winning outs',
             'Stability tests equity +/- 2 percentage points and fold rate +/- 5 percentage points',
@@ -139,7 +149,12 @@ class DecisionEngine:
             assumptions.append('SPR is undefined for an empty pot; displayed as 0')
         profile = self.factor_engine.get_latest_opponent_profile()
         action = Action(best['action'])
-        perturbations = [replace(factors, equity=min(1.0, max(0.0, factors.equity + delta))) for delta in (-0.02, 0.02)]
+        perturbations = [
+            replace(factors, equity=min(1.0, max(0.0, factors.equity + delta)),
+                    called_equity=(None if factors.called_equity is None else
+                                   min(1.0, max(0.0, factors.called_equity + delta))))
+            for delta in (-0.02, 0.02)
+        ]
         perturbations += [replace(factors, fold_equity=min(1.0, max(0.0, factors.fold_equity + delta))) for delta in (-0.05, 0.05)]
         stable = sum(max(self._candidates(game_state, f), key=lambda c: c['utility'])['action'] == action.value for f in perturbations)
         return Decision(

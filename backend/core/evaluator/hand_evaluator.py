@@ -4,8 +4,9 @@ Provides fast poker hand evaluation and ranking
 """
 
 from typing import List, Tuple, Dict
+from dataclasses import dataclass, field
 from enum import Enum
-from itertools import combinations
+from .ranking import CATEGORY_SHIFT, SUITS, score_mask
 
 
 class Rank(Enum):
@@ -47,27 +48,26 @@ class HandRank(Enum):
     ROYAL_FLUSH = 10
 
 
+@dataclass(frozen=True)
 class Card:
-    """Represents a playing card"""
+    """A card and its fixed bit position in a standard deck."""
+
+    rank: int
+    suit: str
+    mask: int = field(init=False, repr=False, compare=False)
 
     RANK_SYMBOLS = {
         2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7',
         8: '8', 9: '9', 10: 'T', 11: 'J', 12: 'Q', 13: 'K', 14: 'A'
     }
 
-    def __init__(self, rank: int, suit: str):
-        """
-        Initialize a card
-        Args:
-            rank: Card rank (2-14)
-            suit: Card suit ('s', 'h', 'd', 'c')
-        """
-        if rank not in range(2, 15):
-            raise ValueError(f"Invalid card rank: {rank}")
-        if suit.lower() not in {'s', 'h', 'd', 'c'}:
-            raise ValueError(f"Invalid card suit: {suit}")
-        self.rank = rank
-        self.suit = suit.lower()
+    def __post_init__(self):
+        if type(self.rank) is not int or self.rank not in range(2, 15):
+            raise ValueError(f"Invalid card rank: {self.rank}")
+        if not isinstance(self.suit, str) or len(self.suit) != 1 or self.suit.lower() not in SUITS:
+            raise ValueError(f"Invalid card suit: {self.suit}")
+        object.__setattr__(self, 'suit', self.suit.lower())
+        object.__setattr__(self, 'mask', 1 << (13 * SUITS.index(self.suit) + self.rank - 2))
 
     @classmethod
     def from_string(cls, card_str: str) -> 'Card':
@@ -100,159 +100,44 @@ class Card:
         return self.__str__()
 
     def __eq__(self, other):
-        return self.rank == other.rank and self.suit == other.suit
+        return isinstance(other, Card) and self.mask == other.mask
 
     def __hash__(self):
-        return hash((self.rank, self.suit))
+        return hash(self.mask)
 
 
 class HandEvaluator:
     """Fast poker hand evaluator"""
 
-    def __init__(self):
-        """Initialize the evaluator with lookup tables"""
-        self.cache = {}
-        self.prime_map = self._init_prime_map()
+    score_mask = staticmethod(score_mask)
 
-    def _init_prime_map(self) -> Dict[int, int]:
-        """Initialize prime number mapping for ranks"""
-        primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41]
-        return {rank: prime for rank, prime in zip(range(2, 15), primes)}
+    def _score(self, cards: List[Card]) -> int:
+        if not 5 <= len(cards) <= 7:
+            raise ValueError("Need 5 to 7 cards to evaluate")
+        mask = 0
+        for card in cards:
+            if mask & card.mask:
+                raise ValueError("Duplicate cards detected in input")
+            mask |= card.mask
+        return self.score_mask(mask)
 
     def evaluate(self, cards: List[Card]) -> Tuple[HandRank, List[int]]:
-        """
-        Evaluate a poker hand
-        Args:
-            cards: List of Card objects (5-7 cards)
-        Returns:
-            Tuple of (HandRank, tiebreaker values)
-        """
-        if len(cards) < 5:
-            raise ValueError("Need at least 5 cards to evaluate")
-
-        # If more than 5 cards, find best 5-card combination
-        if len(cards) > 5:
-            best_rank = HandRank.HIGH_CARD
-            best_values = []
-
-            for combo in combinations(cards, 5):
-                rank, values = self._evaluate_5_cards(list(combo))
-                if rank.value > best_rank.value or (rank == best_rank and values > best_values):
-                    best_rank = rank
-                    best_values = values
-
-            return best_rank, best_values
-
-        return self._evaluate_5_cards(cards)
-
-    def _evaluate_5_cards(self, cards: List[Card]) -> Tuple[HandRank, List[int]]:
-        """Evaluate exactly 5 cards"""
-        # Count ranks and suits
-        ranks = [card.rank for card in cards]
-        suits = [card.suit for card in cards]
-
-        rank_counts = {}
-        for rank in ranks:
-            rank_counts[rank] = rank_counts.get(rank, 0) + 1
-
-        # Sort by count then rank
-        sorted_counts = sorted(rank_counts.items(), key=lambda x: (x[1], x[0]), reverse=True)
-        counts = [count for _, count in sorted_counts]
-        unique_ranks = [rank for rank, _ in sorted_counts]
-
-        # Check for flush
-        is_flush = len(set(suits)) == 1
-
-        # Check for straight
-        is_straight, straight_high = self._check_straight(sorted(ranks))
-
-        # Determine hand rank
-        if is_straight and is_flush:
-            if straight_high == 14:  # Ace high straight
-                return HandRank.ROYAL_FLUSH, [14]
-            return HandRank.STRAIGHT_FLUSH, [straight_high]
-
-        if counts == [4, 1]:
-            return HandRank.FOUR_OF_A_KIND, unique_ranks[:2]
-
-        if counts == [3, 2]:
-            return HandRank.FULL_HOUSE, unique_ranks[:2]
-
-        if is_flush:
-            return HandRank.FLUSH, sorted(ranks, reverse=True)
-
-        if is_straight:
-            return HandRank.STRAIGHT, [straight_high]
-
-        if counts == [3, 1, 1]:
-            return HandRank.THREE_OF_A_KIND, unique_ranks
-
-        if counts == [2, 2, 1]:
-            return HandRank.TWO_PAIR, unique_ranks
-
-        if counts == [2, 1, 1, 1]:
-            return HandRank.ONE_PAIR, unique_ranks
-
-        return HandRank.HIGH_CARD, sorted(ranks, reverse=True)
-
-    def _check_straight(self, sorted_ranks: List[int]) -> Tuple[bool, int]:
-        """Check if cards form a straight"""
-        # Regular straight check
-        if sorted_ranks == list(range(sorted_ranks[0], sorted_ranks[0] + 5)):
-            return True, sorted_ranks[-1]
-
-        # Check for A-2-3-4-5 (wheel)
-        if sorted_ranks == [2, 3, 4, 5, 14]:
-            return True, 5
-
-        return False, 0
+        """Return the best five-card category and its ordered tiebreakers."""
+        score = self._score(cards)
+        values = [(score >> shift) & 15 for shift in (16, 12, 8, 4, 0)]
+        return HandRank(score >> CATEGORY_SHIFT), [v for v in values if v]
 
     def get_hand_strength(self, cards: List[Card]) -> float:
-        """
-        Get normalized hand strength (0-1)
-        Args:
-            cards: List of Card objects
-        Returns:
-            Float between 0 and 1 representing hand strength
-        """
+        """Order-preserving category score, not a probability of winning."""
         rank, values = self.evaluate(cards)
-
-        # Simple scoring system
-        base_score = rank.value * 1000000
-
-        # Add tiebreaker values
-        for i, value in enumerate(values[:5]):
-            base_score += value * (10000 // (10 ** i))
-
-        # Normalize to 0-1 range
-        max_score = 10000000  # Royal flush
-        return min(base_score / max_score, 1.0)
+        # Preserve the original category scale. Base 16 prevents lower
+        # kickers from outweighing a change to a more significant rank.
+        tiebreak = sum(v / (16 ** i) for i, v in enumerate(values))
+        return min(1.0, rank.value / 10 + tiebreak / 1000)
 
     def compare_hands(self, hand1: List[Card], hand2: List[Card]) -> int:
-        """
-        Compare two poker hands
-        Args:
-            hand1: First hand
-            hand2: Second hand
-        Returns:
-            1 if hand1 wins, -1 if hand2 wins, 0 if tie
-        """
-        rank1, values1 = self.evaluate(hand1)
-        rank2, values2 = self.evaluate(hand2)
-
-        if rank1.value > rank2.value:
-            return 1
-        elif rank1.value < rank2.value:
-            return -1
-
-        # Same rank, compare tiebreakers
-        for v1, v2 in zip(values1, values2):
-            if v1 > v2:
-                return 1
-            elif v1 < v2:
-                return -1
-
-        return 0
+        left, right = self._score(hand1), self._score(hand2)
+        return (left > right) - (left < right)
 
     def get_outs(self, hole_cards: List[Card], board: List[Card]) -> Dict[str, int]:
         """

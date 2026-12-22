@@ -1,0 +1,19 @@
+{
+  "valid": [
+    ["AA", 6],
+    ["AK", 16],
+    ["AKs", 4],
+    ["kAo", 12],
+    ["AA,KK,AKs", 16],
+    ["77 - 99,QQ+", 36],
+    ["TT+, ATs+, KQs", 50],
+    ["QQ+ AJo+;A2s-A5s", 70],
+    ["T9s-QJs", 12],
+    ["QJ-T9", 48],
+    ["A5s-A2s", 16],
+    ["AdAh,AhAd,AA,AKs,AsKs,KdAc", 11],
+    ["7d7s 7s7d AsKh KhAs", 2],
+    ["22+,A2+,K2+,Q2+,J2+,T2+,92+,82+,72+,62+,52+,42+,32+", 1326]
+  ],
+  "invalid": ["AA,ZZ", "AAs", "AAo", "KK,AAs", "XX", "A2s-A5o", "AQo-T8s", "A2-AK-X", "KsKs", "KXs+", "QJ-99", "AKo-76s", "AA--KK", "22++", "AA+KK", "A2s-K4s", ",,,"]
+}
