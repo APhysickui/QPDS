@@ -1,3 +1,4 @@
+import { copy } from './controls.js';
 /** Original torus-knot contour study. Decoration only; never simulated equity. */
 export function initDesign() {
     const canvas = document.getElementById('probabilityCanvas');
@@ -44,7 +45,7 @@ export function initDesign() {
         paint();
         last = now;
     } frame = requestAnimationFrame(tick); }
-    function sync() { cancelAnimationFrame(frame); frame = 0; document.documentElement.dataset.motion = paused ? 'off' : 'on'; toggle?.setAttribute('aria-pressed', String(paused)); toggle?.setAttribute('aria-label', paused ? '播放装饰动画' : '暂停装饰动画'); if (toggle)
+    function sync() { cancelAnimationFrame(frame); frame = 0; document.documentElement.dataset.motion = paused ? 'off' : 'on'; toggle?.setAttribute('aria-pressed', String(paused)); toggle?.setAttribute('aria-label', paused ? copy('播放装饰动画', 'Play animation') : copy('暂停装饰动画', 'Pause animation')); if (toggle)
         toggle.textContent = paused ? '▷' : 'Ⅱ'; if (!paused && visible && !document.hidden)
         frame = requestAnimationFrame(tick);
     else
@@ -61,8 +62,10 @@ export function initDesign() {
     }
     resize();
     sync();
-    document.getElementById('heroReplay')?.addEventListener('click', () => { const panel = document.querySelector('#workbench .practice'); if (panel)
-        panel.open = true; });
+    document.getElementById('heroReplay')?.addEventListener('click', () => {
+        const panel = document.querySelector('#workbench .practice');
+        if (panel) panel.open = true;
+    });
     const companion = document.getElementById('pokerCompanion');
     if (companion && ['localhost', '127.0.0.1'].includes(location.hostname))
         companion.href = 'http://localhost:5173/DPoker/';

@@ -1,0 +1,226 @@
+/* Showdown report. Numeric columns use the same baseline and precision. */
+.analysis-panel {
+  container-type: inline-size;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-top: 12px;
+  --soft: #b8c8a6;
+  --rule: #d7e7c334;
+}
+.analysis-panel[aria-busy=true] .analysis-silhouette,
+.analysis-panel[data-kind] .analysis-silhouette,
+.analysis-panel[data-kind=equity] .result-banner .analysis-metric:not(:first-child),
+.analysis-panel[data-kind=equity] .equity-heading { display: none; }
+.analysis-panel:focus-visible { outline: 2px solid #536d2d; outline-offset: 4px; }
+.analysis-panel[data-kind] { position: relative; top: 0; }
+.analysis-label, .analysis-metric-label, .overview-item > span, .strategy-meta-item > span, .overview-title {
+  font-size: 12px;
+  color: var(--soft);
+}
+.analysis-label { font-size: 11px; }
+.analysis-top { gap: 14px; padding-top: 18px; }
+.analysis-metric-label { margin-bottom: 6px; }
+.analysis-metric-value { overflow-wrap: anywhere; }
+.result-banner { padding: 18px 0 0; gap: 14px; }
+.result-banner .analysis-metric:first-child .analysis-metric-value {
+  line-height: 1.15;
+  font-size: clamp(29px, 8cqi, 44px);
+  overflow-wrap: anywhere;
+}
+.result-banner .analysis-metric:not(:first-child) .analysis-metric-value { font-size: 32px; }
+#equityReport, #runoutReport {
+  border-top: 1px solid var(--rule);
+  padding-top: 20px;
+  margin-top: 22px;
+}
+.analysis-panel[data-kind=equity] #equityReport { border: 0; padding: 0; margin-top: 8px; }
+.equity-topline, .runout-heading, .runout-legend, .runout-detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.equity-heading {
+  display: grid;
+  gap: 5px;
+  color: var(--soft);
+  font-size: 12px;
+}
+.equity-heading strong { color: #f4f9e9; font: 700 39px/.95 Barlow; }
+.equity-method {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  color: var(--soft);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.estimate-method { color: #e4eeda; }
+.analysis-panel[data-kind=equity] .equity-method { justify-items: start; }
+.equity-bar {
+  height: 8px;
+  margin: 19px 0 11px;
+  display: flex;
+  border-radius: 1px;
+  overflow: hidden;
+}
+.equity-bar i:first-child, .outcomes > div:first-child span::before { background: var(--lime); }
+.equity-bar i:nth-child(2), .outcomes > div:nth-child(2) span::before { background: #cabdec; }
+.equity-bar i:last-child, .outcomes > div:last-child span::before { background: #ed9a81; }
+.outcomes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.outcomes > div { display: grid; gap: 4px; }
+.outcomes span { font-size: 12px; color: var(--soft); }
+.outcomes span::before {
+  display: inline-block;
+  vertical-align: 1px;
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+}
+.outcomes strong { font-size: 17px; font-weight: 600; color: #eef3e6; }
+.equity-note, .strategy-note {
+  color: var(--soft);
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.strategy-snapshot { border-top: 1px solid var(--rule); padding-top: 17px; margin-top: 18px; }
+.strategy-meta { margin-bottom: 14px; }
+.strategy-meta-item strong, .strategy-action-row { font-size: 13px; color: #e1ebd5; }
+.strategy-action-row { grid-template-columns: minmax(55px, auto) 1fr 38px; }
+.strategy-action-row strong { text-align: right; }
+.candidate-table { font-size: 13px; margin: 12px 0 18px; }
+.candidate-table :is(td, th) {
+  text-align: right;
+  border-color: var(--rule);
+  font-weight: 400;
+  padding: 10px 7px;
+}
+.candidate-table tr th:first-child { text-align: left; }
+.candidate-table th { font: inherit; }
+.candidate-table thead { color: var(--soft); font-size: 12px; }
+.candidate-table tr.selected {
+  color: var(--lime);
+  background: #d2ec7920;
+  box-shadow: inset 2px 0 var(--lime);
+  font-weight: 600;
+}
+.candidate-table caption {
+  text-align: left;
+  padding: 12px 0;
+  font-weight: 600;
+  font-size: 14px;
+  color: #f0f2eb;
+}
+.sensitivity summary { font-size: 13px; color: var(--lime); padding: 6px 0; }
+.sensitivity-body {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 16px;
+  margin: 8px 0;
+  background: #171f16;
+}
+.sensitivity-body :is(label, select, p) { grid-column: 1/-1; margin: 0; }
+.sensitivity-body select { color-scheme: dark; background: #263123; font-size: 14px; }
+.sensitivity-body label { display: grid; grid-template-columns: 1fr auto; font-size: 12px; }
+.sensitivity-body input { grid-column: 1/-1; accent-color: var(--lime); min-height: 28px; margin: 4px 0 0; }
+.sensitivity-body button { font-size: 12px; padding: 8px; }
+.scenario-result { font-size: 16px; color: var(--lime); overflow-wrap: anywhere; }
+.runout-heading h3 { margin: 0; font-size: 16px; }
+.runout-heading > span { letter-spacing: .15em; color: var(--soft); font-size: 10px; }
+.runout-grid {
+  display: grid;
+  grid-template-columns: repeat(13,minmax(0,1fr));
+  gap: 3px;
+  margin-top: 12px;
+}
+.runout-grid button {
+  border: 1px solid transparent;
+  padding: 0;
+  font: 600 clamp(10px,2.8cqi,14px) Manrope;
+  color: #182116;
+  height: clamp(34px,9cqi,46px);
+  transition: none;
+}
+.runout-grid button[data-band=hot] { background: #ddf588; }
+.runout-grid button[data-band=up] { background: #93b577; }
+.runout-grid button[data-band=flat] { background: #bec6b6; }
+.runout-grid button[data-band=down] { background: #d79881; }
+.runout-grid button[data-band=cold] { background: #f5b4ac; }
+.runout-grid button:disabled { color: #c3cdb6; border-color: #7b886c; text-decoration: line-through; opacity: .48; }
+.runout-grid button[aria-pressed=true], .runout-grid button:hover:not(:disabled), .runout-grid button:focus-visible {
+  outline: 2px solid #f6ffea;
+  outline-offset: 0;
+  background: #10190f;
+  color: #fff;
+  z-index: 1;
+}
+.runout-grid button:focus-visible { box-shadow: inset 0 -4px var(--lime); }
+.runout-legend { margin-top: 9px; font-size: 11px; color: var(--soft); }
+.runout-legend i { flex: 1; height: 3px; background: linear-gradient(90deg,#f5b4ac,#d79881,#bec6b6,#93b577,#ddf588); }
+.runout-detail {
+  background: #172016;
+  margin-top: 15px;
+  padding: 13px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--soft);
+}
+.runout-detail > div { display: grid; }
+.runout-detail > div:last-child { text-align: right; margin-left: auto; }
+.runout-detail strong { font-size: 17px; color: var(--lime); }
+.runout-detail .runout-selected {
+  font: 700 26px Barlow;
+  background: #edf2e4;
+  color: #20271b;
+  padding: 10px 7px;
+  border-radius: 3px;
+}
+.overview-button { font-size: 12px; min-height: 42px; padding: 8px 5px; }
+.overview-button:disabled { opacity: .65; }
+.card-badge { font-size: 17px; }
+.card-badge--d, .card-badge--h { color: #ffb29e; }
+@container (max-width: 355px) {
+  .runout-grid { grid-template-columns: repeat(8,minmax(0,1fr)); gap: 4px; }
+  .runout-grid button { font-size: 12px; }
+  .runout-detail { gap: 7px; font-size: 11px; padding: 9px; }
+  .outcomes strong { font-size: 15px; }
+  .equity-topline { flex-wrap: wrap; }
+  .equity-method { justify-items: start; }
+  .candidate-table { font-size: 12px; table-layout: fixed; overflow-wrap: anywhere; }
+  .candidate-table :is(td, th) { padding: 9px 3px; }
+  .sensitivity-body { padding: 12px; }
+  .sensitivity-body select { font-size: 16px; }
+  .overview-actions { grid-template-columns: 1fr; }
+}
+
+.analysis-label a { color: var(--lime); font-size: 12px; padding: 6px 0; letter-spacing: 0; }
+.analysis-label a:hover { text-decoration: underline; }
+#reportTabs:not([hidden]) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 20px;
+}
+#reportTabs button {
+  font-size: 14px;
+  color: var(--soft);
+  padding: 13px 4px;
+  border: none;
+  border-bottom: 2px solid var(--rule);
+}
+#reportTabs button[aria-selected=true] {
+  color: var(--lime);
+  background: #daf3920e;
+  border-color: currentColor;
+}
+#analysisPanel [hidden] { display: none; }
+#analysisPanel [role=tabpanel] { margin-top: 0; border: 0; padding-top: 20px; }
+#analysisPanel [role=tabpanel]:focus-visible { outline: 1px solid var(--lime); outline-offset: 4px; }
+@container (min-width:312px) and (max-width:355px) {
+  .runout-grid { grid-template-columns: repeat(13,minmax(0,1fr)); gap: 4px 1px; }
+  .runout-grid button { font-size: 10px; }
+  .overview-actions { grid-template-columns: repeat(3,1fr); }
+}

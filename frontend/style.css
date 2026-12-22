@@ -30,7 +30,7 @@
   --line: #242c2528;
   --text-primary: #22271e;
   --text-secondary: #62685c;
-  --text-muted: #737b6b;
+  --text-muted: #58634e;
   --panel-border: #242c2528;
   --panel-bg: transparent;
   --bg-primary: #f0f0e8;
@@ -170,6 +170,7 @@ th,td {
   display: block;
   animation: brandTurn 24s linear infinite;
 }
+.brand-sup::before { content: '™'; }
 .brand-sup {
   font: 10px Manrope;
   vertical-align: top;
@@ -343,28 +344,93 @@ th,td {
   height: 100%;
   opacity: .9;
 }
-.probability-core {
+/* Fanned cards are a real shortcut into the matching example. */
+.demo-hand {
   position: absolute;
-  left: 50%;
   top: 49%;
-  transform: translate(-50%,-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  --card: clamp(104px, 10vw, 160px);
+  width: calc(1.85 * var(--card));
+  height: calc(1.75 * var(--card));
+}
+.demo-hand:hover:not(:disabled) { background: transparent; }
+.poster-cards {
+  position: relative;
+  display: block;
+  height: calc(1.5 * var(--card));
   pointer-events: none;
-  color: #e0f48f;
 }
-.probability-core>span {
-  font: 112px/.95 Georgia;
-  filter: drop-shadow(0 4px 15px #0a130bcc);
+.poster-card {
+  position: absolute;
+  display: grid;
+  align-items: center;
+  justify-content: center;
+  background: #f3f1de;
+  box-shadow: 0 2px 0 #b9bd99, 0 12px 30px #10160fd9;
+  color: #1f2919;
+  width: var(--card);
+  height: calc(1.4 * var(--card));
+  border-radius: calc(var(--card) * .062);
+  transform-origin: bottom center;
+  transition: transform .42s cubic-bezier(.22,.8,.25,1);
+  font-size: var(--card);
 }
-.probability-core small {
-  font-size: 6px;
-  letter-spacing: 2px;
-  line-height: 1.8;
-  text-align: center;
+.poster-card b {
+  position: absolute;
+  left: 8%;
+  top: 6%;
+  font: italic .25em/.88 Instrument, Georgia, serif;
+}
+.poster-card b span { display: block; font: .64em/1 Georgia, serif; }
+.poster-card b:last-child { inset: auto 8% 6% auto; transform: rotate(180deg); }
+.poster-card i { font: .67em/.9 Georgia, serif; }
+.back-card {
+  left: 27%;
+  transform: rotate(-19deg) translate(-8%, -6%);
+  color: #dffc88;
+  background: repeating-linear-gradient(-45deg,#303e26 0 1px,#28351f 1px 4px);
+  border: 1px solid #b1cb72;
+  box-shadow: inset 0 0 0 4px #29351e, inset 0 0 0 5px #86995a, 0 8px 20px #0e180dd9;
+}
+.face-card {
+  right: 19%;
+  transform: rotate(12deg);
+  background: linear-gradient(110deg, #f8f7e9, #e8ebd5);
+}
+.face-card::before, .face-card::after {
+  position: absolute;
+  font: 600 .06em Manrope;
+  letter-spacing: .18em;
+  left: 50%;
+  transform: translateX(-50%);
+  content: "QPDS";
+}
+.face-card::before { top: 12%; }
+.face-card::after { bottom: 12%; transform: translateX(-50%) rotate(180deg); }
+.demo-hand:is(:focus-visible,:hover) .back-card { transform: rotate(-24deg) translate(-14%, -9%); }
+.demo-hand:is(:focus-visible,:hover) .face-card { transform: rotate(17deg) translate(8%, -4%); }
+.demo-label {
+  display: inline-flex;
+  background: #1e291c;
+  color: var(--lime);
+  font-size: 13px;
+  gap: 14px;
+  padding: 10px 15px;
+  border: 1px solid #d5f67d80;
+  position: relative;
   margin-top: 10px;
-  color: #b5c984;
+}
+.demo-hand:is(:focus-visible,:hover) .demo-label { background: var(--lime); color: var(--ink); }
+@media(max-width:1050px) {
+  .demo-hand { --card: clamp(82px,10vw,105px); }
+}
+@media(max-width:760px) {
+  .demo-hand { --card: clamp(78px,19vw,105px); top: 45%; }
+  .demo-label { font-size: 11px; margin-top: 8px; padding: 8px 11px; }
 }
 .art-coordinate {
   position: absolute;
@@ -1249,7 +1315,7 @@ th,td {
   font-size: 11px;
 }
 .hand-rank-example {
-  color: #819367;
+  color: #42562f;
 }
 .position-categories,.hand-categories {
   display: grid;
@@ -1539,13 +1605,6 @@ th,td {
     min-height: 0;
     margin: -37px -20px 0 48px;
     opacity: .8;
-  }
-  .probability-core>span {
-    font-size: 67px;
-  }
-  .probability-core small {
-    font-size: 5px;
-    letter-spacing: 1px;
   }
   .coordinate-top {
     top: 3px;
@@ -1844,164 +1903,165 @@ th,td {
     transform: none;
   }
 }
-/* Working typography stays readable; microtype is reserved for decoration. */
-.hero-description p {
-  font-size: 12px;
+/* Working typography. Keep small caps for decorative captions. */
+.sr-only, .skip-link:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.hero-cta {
-  font-size: 12px;
+.hero-description p, .hero-cta { font-size: 14px; }
+.hero-link, .header-buttons button { font-size: 13px; }
+.field-label > span, .opponent-inline-text > span, .stage-options label, .callout-button,
+.panel h3, .button-group button, .analysis-silhouette p, .tip-content, .lesson-item, .lesson-item span,
+.cheatsheet-card, .studio-footer > a:last-child, .modal-content .assumption-list, .modal-content p {
+  font-size: 14px;
 }
-.hero-link {
-  font-size: 11px;
+.field-label > span, .opponent-inline-text > span, .deck-hint, .field-help, .card-label,
+.slider-row, .remove-tag, .inline-copy, .api-status, .stage-options label { color: var(--text-muted); }
+.field-label > span, .opponent-inline-text > span { margin-bottom: 4px; }
+.field-label input, .field-label select { font-size: 16px; padding: 9px 0; }
+.field-help, .inline-copy, .deck-hint, .slider-row, .button-group .ghost, .api-status,
+.modal-content :is(.factor-name, .summary-item, .metric-group, .action-grid),
+.studio-heading .eyebrow, .learning-library > summary > span { font-size: 12px; }
+.inline-copy { max-width: none; }
+.api-status { overflow-wrap: anywhere; max-width: 100%; }
+.panel h3 { margin-bottom: 12px; }
+.card-button { font-size: 13px; min-height: 40px; }
+.card-label { font-size: 10px; }
+.card-slot { padding: 0; min-width: 0; }
+.card-slot .slot-rank { position: absolute; top: 9px; left: 9px; font: italic 29px/.9 Instrument, Georgia, serif; }
+.card-slot .slot-suit { position: absolute; bottom: 12px; right: 9px; font: 29px/1 Georgia, serif; }
+.card-slot[data-filled=true] .card-label { position: absolute; bottom: 7px; left: 7px; font-size: 8px; }
+.card-slot:is([data-suit=hearts],[data-suit=diamonds]) :is(.slot-rank,.slot-suit) { color: #9b402e; }
+.card-slot[data-filled=true]:hover:not(:disabled) { background: #e6edda; color: var(--ink); }
+.card-slot[data-filled=false]:hover:not(:disabled) :is(.card-label),
+.card-slot[data-filled=false]:hover:not(:disabled)::before { color: #eef4df; }
+.card-button:is([data-suit=hearts],[data-suit=diamonds]) { color: #9b402e; }
+.slider-row input { height: 26px; margin: 0; }
+.slider-row { margin: 19px 0; }
+.example-button { padding: 8px 12px; color: #344d1f; font-size: 12px; border-color: #859374; }
+.error-box { font-size: 14px; }
+@media(min-width:761px) {
+  .app-header { height: 82px; }
+  .q-hero { min-height: 0; padding-top: 44px; }
+  .q-hero h1 { font-size: clamp(100px,12.1vw,186px); white-space: nowrap; }
+  .hero-serif { font-size: clamp(33px,3.8vw,60px); }
+  .hero-copy .eyebrow { margin-bottom: 24px; }
+  .probability-art { min-height: 410px; margin: -18px -24px 0 -40px; }
+  .hero-foot { padding: 17px 0; }
+  .studio-heading { margin-top: 48px; padding-bottom: 22px; }
+  .studio-heading h2 { font-size: clamp(44px,5vw,78px); }
+  .layout { padding-top: 32px; gap: 4.5%; grid-template-columns: minmax(0, 1.37fr) minmax(310px, 1fr); }
 }
-.header-buttons button {
-  font-size: 11px;
-}
-.field-label>span,.opponent-inline-text>span {
-  font-size: 11px;
-}
-.field-help {
-  font-size: 10px;
-}
-.inline-copy {
-  font-size: 10px;
-}
-.panel h3 {
-  font-size: 12px;
-}
-.stage-options label {
-  font-size: 11px;
-}
-.deck-hint {
-  font-size: 11px;
-}
-.card-button {
-  font-size: 11px;
-}
-.callout-button {
-  font-size: 11px;
-}
-.button-group button {
-  font-size: 12px;
-}
-.analysis-metric-label,.overview-title,.overview-item>span {
-  font-size: 10px;
-}
-.analysis-silhouette p {
-  font-size: 11px;
-}
-.overview-button {
-  font-size: 10px;
-}
-.strategy-meta-item>span {
-  font-size: 10px;
-}
-.strategy-meta-item strong {
-  font-size: 11px;
-}
-.strategy-action-row {
-  font-size: 11px;
-}
-.strategy-note {
-  font-size: 10px;
-}
-.api-status {
-  font-size: 9px;
-}
-.slider-row {
-  font-size: 10px;
-}
-.studio-footer>a:last-child {
-  font-size: 11px;
+@media(max-width:1050px) {
+  .hero-actions { gap: 15px; }
+  .hero-cta { gap: 18px; }
+  .hero-cta, .hero-link { font-size: 12px; }
+  .card-button { font-size: 11px; }
+  .stage-options label { font-size: 12px; }
+  .inputs-grid { gap: 17px; }
+  .card-slot .slot-rank { font-size: 25px; left: 7px; top: 7px; }
+  .card-slot .slot-suit { font-size: 25px; right: 6px; bottom: 10px; }
+  .callout-button, .button-group button { font-size: 12px; }
 }
 @media(max-width:760px) {
-  .header-buttons button {
-    font-size: 9px;
-  }
-  .hero-description p {
-    font-size: 11px;
-  }
-  .hero-cta {
-    font-size: 10px;
-  }
-  .hero-link {
-    font-size: 9px;
-  }
-  .field-label input,.field-label select {
-    font-size: 16px;
-  }
-  .field-label>span,.opponent-inline-text>span {
-    font-size: 11px;
-  }
-  .field-help {
-    font-size: 9px;
-  }
-  .stage-options label {
-    font-size: 10px;
-  }
-  .deck-hint {
-    font-size: 10px;
-  }
-  .deck-row {
-    grid-template-columns: 18px repeat(13,33px);
-  }
-  .card-button {
-    font-size: 10px;
-  }
-  .inline-copy {
-    font-size: 9px;
-  }
-  .callout-button {
-    font-size: 10px;
-  }
-  .button-group button {
-    font-size: 12px;
-  }
-  .overview-button {
-    font-size: 9px;
-  }
-  .api-status {
-    font-size: 8px;
-  }
-  .hero-copy .eyebrow {
-    font-size: 8px;
-  }
-  .q-hero h1 {
-    font-size: 25vw;
-    white-space: nowrap;
-  }
+  .app-header { height: 70px; gap: 10px; padding: 0 5%; }
+  .q-brand { gap: 7px; font-size: 29px; }
+  .q-brand-mark { font-size: 25px; }
+  .header-buttons { gap: 13px; }
+  .header-buttons #apiConfigBtn { display: inline-block; }
+  .header-buttons button, .header-buttons #gameManualBtn { font-size: 11px; min-width: 24px; }
+  .header-buttons .motion-toggle { width: 30px; height: 30px; }
+  .hero-copy { padding-bottom: 22px; }
+  .hero-copy .eyebrow { font-size: 9px; margin-bottom: 23px; }
+  .hero-description p { font-size: 13px; }
+  .q-hero { padding-top: 29px; }
+  .q-hero h1 { font-size: min(25vw,150px); white-space: nowrap; }
+  .q-hero .hero-serif { font-size: clamp(30px,8.5vw,48px); }
+  .hero-actions { gap: 19px; }
+  .hero-cta { gap: 16px; padding: 15px; }
+  .probability-art { height: clamp(255px,70vw,335px); margin: 0 auto; opacity: 1; }
+  .coordinate-top { left: 9%; top: 24px; font-size: 7px; }
+  .coordinate-bottom { bottom: 52px; right: 2%; font-size: 7px; }
+  .hero-foot, .hero-foot a { font-size: 7px; }
+  .layout { padding: 22px 5% 40px; }
+  .studio-heading { margin: 36px 5% 0; gap: 8px; padding-bottom: 15px; }
+  .studio-heading .eyebrow { font-size: 10px; }
+  .studio-heading h2 { font-size: 9.2vw; }
+  .api-status { font-size: 11px; }
+  .stage-options label { font-size: 11px; }
+  .field-label > span, .opponent-inline-text > span { font-size: 13px; }
+  .inputs-grid { gap: 16px; }
+  .cards-grid { grid-template-columns: 2fr 5fr; gap: 16px; }
+  .card-slot { height: clamp(63px,16vw,80px); }
+  .card-slot .slot-rank { font-size: 23px; top: 6px; left: 6px; }
+  .card-slot .slot-suit { font-size: 22px; bottom: 9px; right: 5px; }
+  .card-slot[data-filled=true] .card-label { display: none; }
+  .remove-tag { right: 4px; top: 4px; }
+  .deck-grid { padding-bottom: 0; overflow: visible; }
+  .deck-row { grid-template-columns: repeat(13,minmax(0,1fr)); width: 100%; gap: 2px; }
+  .deck-suit { display: none; }
+  .card-button { font-size: clamp(11px,2.7vw,14px); padding: 5px 0; min-height: 42px; }
+  .field-help, .deck-hint, .inline-copy { font-size: 12px; max-width: none; }
+  .range-field { grid-column: 1/-1; }
+  .analysis-panel { padding: 20px; }
+  .slider-row { gap: 9px; }
+  .button-group .ghost { font-size: 12px; }
+  .opponent-inline { align-items: center; }
 }
-@media(max-width:760px) {
-  .header-buttons #apiConfigBtn {
-    display: inline-block;
-  }
-  .header-buttons {
-    gap: 12px;
-  }
-  .header-buttons button {
-    font-size: 8px;
-  }
-  .app-header {
-    gap: 12px;
-  }
+@media(max-width:460px) {
+  .brand-sup { display: none; }
+  .field-label:has(#positionSelect) { grid-column: 1/-1; }
+  .inputs-grid label:has(#numOpponentsInput) { grid-column: 1/-1; }
+  .header-buttons { gap: 10px; }
+  .analysis-panel { padding: 16px; }
 }
-@media(max-width:380px) {
-  .header-buttons {
-    gap: 8px;
-  }
-  .q-brand {
-    font-size: 29px;
-  }
-  .q-brand-mark {
-    font-size: 25px;
-  }
-  .header-buttons #gameManualBtn {
-    font-size: 8px;
-  }
+@media(max-width:375px) {
+  .app-header { padding: 0 4%; }
+  .header-buttons { gap: 8px; }
+  .header-buttons button, .header-buttons #gameManualBtn { font-size: 10px; }
+  .q-brand { font-size: 25px; gap: 5px; }
+  .brand-sup, .q-brand-mark { display: none; }
+  .hero-cta { padding: 13px 11px; gap: 10px; }
+  .hero-cta, .hero-link { font-size: 11px; }
+  .stage-options label { font-size: 10px; }
+  .card-slots { gap: 3px; }
+  .cards-grid { gap: 9px; }
+  .card-button { font-size: 10px; }
+  .deck-row { gap: 1px; }
+  .remove-tag { display: none; }
 }
 
-.card-slot .slot-rank { position: absolute; top: 9px; left: 9px; font: 25px/.9 Instrument, Georgia, serif; font-weight: 400; }
-.card-slot .slot-suit { position: absolute; bottom: 12px; right: 9px; font: 27px/1 Georgia, serif; }
-.card-slot[data-filled=true] .card-label { position: absolute; bottom: 7px; left: 7px; font-size: 6px; }
-.card-slot[data-suit=hearts] .slot-rank,.card-slot[data-suit=hearts] .slot-suit,.card-slot[data-suit=diamonds] .slot-rank,.card-slot[data-suit=diamonds] .slot-suit { color: #a55944; }
-@media(max-width:760px) { .card-slot .slot-rank {font-size:22px;left:7px;top:8px;} .card-slot .slot-suit {font-size:23px;right:6px;bottom:12px;} }
+body:has(.modal-overlay.show) { overflow: hidden; }
+.modal-content { scroll-padding-block: 90px 24px; overscroll-behavior: contain; }
+.modal-content .manual-section { padding: 0 26px; font-size: 14px; }
+.modal-content .manual-section:first-of-type { margin-top: 20px; }
+.modal-content .modal-header + .manual-section { padding-top: 18px; }
+.modal-content :is(.position-category,.hand-category,.hand-rank,.insight-note,.summary-item,.summary-item span) { font-size: 13px; }
+.modal-content .insight-card strong { font-size: 13px; overflow-wrap: anywhere; }
+.modal-content .insight-card span { font-size: 20px; margin: 8px 0 0; color: #394a2e; }
+.modal-content .metric-scale small { font-size: 11px; }
+.modal-content .hand-rank-example { font-weight: 600; }
+.modal-content .metric-field input, .modal-content .action-grid :is(input,select), .modal-content textarea { font-size: 16px; }
+.modal-content .modal-close { flex: none; }
+@media(max-width:480px) {
+  .modal-content .manual-section { padding-inline: 17px; }
+  .modal-content :is(.hand-rank,.analysis-box-title) { flex-wrap: wrap; gap: 6px; }
+  .modal-content .insight-cards { grid-template-columns: 1fr; gap: 8px; }
+  .modal-content .insight-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .modal-content .insight-card span { margin: 0; font-size: 17px; }
+  .modal-content .action-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media(max-width:357px) {
+  .deck-grid { gap: 8px; }
+  .deck-row { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 3px; }
+  .deck-suit { display: block; text-align: center; }
+  .card-button { font-size: 12px; min-height: 36px; }
+}
+@media(min-width:761px) and (max-width:920px) {
+  .inputs-grid label:has(#positionSelect), .inputs-grid label:has(#numOpponentsInput), .range-field { grid-column: 1/-1; }
+}

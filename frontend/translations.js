@@ -35,7 +35,7 @@ export const translations = {
                 preflop: 'Preflop Riff',
                 preflop1: 'Button: open 3x with wider range, steal blinds aggressively.',
                 preflop2: 'Early position: premium pairs + strong suited connectors only.',
-                preflop3: 'Big blind defense: call only if pot odds ≥ 3:1.',
+                preflop3: 'Compare your equity with the cost of calling divided by the pot after calling.',
                 flop: 'Flop Reading',
                 flop1: 'Dry boards: continue betting with middle pairs to deny equity.',
                 flop2: 'Wet boards: protect your made hands, size down to control pot.',
@@ -43,7 +43,7 @@ export const translations = {
                 turn: 'Turn Decisions',
                 turn1: 'SPR < 1.5: strong hands can commit stacks.',
                 turn2: 'Facing raises: reassess range advantage before stacking off.',
-                turn3: 'Semi-bluff only if fold equity × pot ≥ risked chips.',
+                turn3: 'Compare both outcomes of a semi-bluff, including the equity retained when called.',
                 river: 'River Execution',
                 river1: 'Value bets: only if worse hands can call you.',
                 river2: 'Bluffs: tell a coherent story and block villain’s top combos.',
@@ -104,14 +104,14 @@ export const translations = {
             recommend: 'Get Recommendation',
             equity: 'Equity Only',
             reset: 'Reset Cards',
-            gameManual: '🃏 Game Manual',
-            apiConfig: '⚙️ API',
+            gameManual: 'Handbook',
+            apiConfig: 'Connection',
             opponentConfig: 'Opponent Model',
             skip: 'Skip to game input'
         },
         opponent: {
             heading: 'Opponent Model',
-            calloutHint: 'Shape the villain profile so strategy insights refresh instantly.',
+            calloutHint: 'Adjust tendencies and recalculate to see the effect.',
             aggression: {
                 label: 'Aggression',
                 low: 'Passive',
@@ -198,7 +198,7 @@ export const translations = {
         },
         deck: {
             heading: 'Deck (click to pick cards)',
-            hint: 'Click an empty slot then choose a card. Used cards grey out; use the ✕ tag to clear a slot.'
+            hint: 'Choose cards in order or pick a slot first. Select a filled slot to remove a card.'
         },
         loading: 'Crunching the hand for you...',
         result: {
@@ -208,7 +208,7 @@ export const translations = {
             breakEven: 'Break-even Equity',
             model: 'Strategy Model',
             approximation: 'Range-based approximation',
-            approximationNote: 'Frequencies express a mixed-strategy approximation; they do not imply that full no-limit hold’em is exactly solved.',
+            approximationNote: 'Weights reflect risk-adjusted EV under these assumptions. They are not solved playing frequencies.',
             assumptions: 'Model Assumptions & Limits',
             assumptionItems: [
                 'Opponent cards follow the selected range, or a uniform random range when empty.',
@@ -278,7 +278,7 @@ export const translations = {
             highCard: 'High Card',
             keyConcepts: 'Key Concepts',
             potOdds: 'Pot Odds',
-            potOddsDesc: 'Ratio of current bet to pot size',
+            potOddsDesc: 'The call threshold is the amount to call divided by the pot after calling, before future bets or rake.',
             impliedOdds: 'Implied Odds',
             impliedOddsDesc: 'Considering potential future winnings',
             position: 'Position',
@@ -376,14 +376,14 @@ export const translations = {
             },
             strategy: {
                 title: '量化思维',
-                copy: '胜率、底池赔率、风险偏好共同驱动理性决策，保持纪律避免情绪波动。'
+                copy: '权益、底池赔率、风险偏好共同驱动理性决策，保持纪律避免情绪波动。'
             },
             cheatsheet: {
                 title: '牌桌速查宝典',
                 preflop: '翻前口令',
                 preflop1: '按钮位开局 3 倍盲注，用宽范围偷盲',
                 preflop2: '前位紧凶：仅顶级对子 + 强同花连牌',
-                preflop3: '大盲防守：只有牌价 ≥ 3:1 才考虑跟注',
+                preflop3: '大盲防守时，把权益与跟注额占跟注后底池的比例作比较。',
                 flop: '翻牌读牌',
                 flop1: '干燥牌面：中等对子可持续下注压榨超对',
                 flop2: '湿润牌面：优先保护成手，适度缩小下注尺度',
@@ -391,7 +391,7 @@ export const translations = {
                 turn: '转牌决策',
                 turn1: 'SPR < 1.5：强牌可直接推满投入',
                 turn2: '遭遇加注：判断范围优势是否反转',
-                turn3: '半诈唬：确保弃牌率 × 底池 ≥ 本轮成本',
+                turn3: '评估半诈唬时，分别考虑对手弃牌和跟注后的收益。',
                 river: '河牌执行',
                 river1: '价值下注：确保更弱的牌愿意跟注',
                 river2: '精准诈唬：讲出强牌故事并阻断对手顶牌',
@@ -450,16 +450,16 @@ export const translations = {
         },
         buttons: {
             recommend: '获取决策建议',
-            equity: '仅计算胜率',
+            equity: '仅计算权益',
             reset: '重置牌面',
-            gameManual: '🃏 游戏手册',
-            apiConfig: '⚙️ API配置',
+            gameManual: '游戏手册',
+            apiConfig: '连接设置',
             opponentConfig: '配置对手画像',
             skip: '跳到牌局输入'
         },
         opponent: {
             heading: '对手建模',
-            calloutHint: '梳理对手打法画像,系统会即时刷新策略解读',
+            calloutHint: '设置对手倾向，重新分析后查看影响。',
             aggression: {
                 label: '激进程度',
                 low: '偏被动',
@@ -546,7 +546,7 @@ export const translations = {
         },
         deck: {
             heading: '牌堆（点击选牌）',
-            hint: '先点击空槽再选择卡牌；被选中的卡牌会灰掉，点击槽位右上角的✕即可清除。'
+            hint: '依次选牌，也可先指定空位。点击已选的牌即可移除。'
         },
         loading: '正在为你量化牌局...',
         result: {
@@ -556,7 +556,7 @@ export const translations = {
             breakEven: '盈亏平衡权益',
             model: '策略模型',
             approximation: '范围假设下的近似策略',
-            approximationNote: '动作频率用于表达混合策略近似，不代表完整无限注德州已经被精确求解。',
+            approximationNote: '动作权重来自风险调整后的 EV，仅用于比较当前假设下的选择。',
             assumptions: '模型假设与边界',
             assumptionItems: [
                 '对手底牌服从所填范围；留空时按均匀随机底牌处理。',
@@ -568,7 +568,7 @@ export const translations = {
         factors: {
             heading: '关键因子',
             names: {
-                equity: '胜率 (Equity)',
+                equity: '底池权益',
                 pot_odds: '底池赔率',
                 hand_strength: '牌力评分',
                 position_factor: '位置优势',
@@ -626,7 +626,7 @@ export const translations = {
             highCard: '高牌',
             keyConcepts: '关键概念',
             potOdds: '底池赔率（Pot Odds）',
-            potOddsDesc: '当前跟注所需筹码与底池大小的比例',
+            potOddsDesc: '跟注所需权益等于跟注额除以跟注后的总底池，忽略后续投入和抽水。',
             impliedOdds: '隐含赔率（Implied Odds）',
             impliedOddsDesc: '考虑后续可能赢得筹码的赔率',
             position: '位置（Position）',
@@ -697,7 +697,73 @@ export const translations = {
     }
 };
 
-translations.zh.design={heroCopy:'把直觉带到牌桌。把判断交给证据。\n从手牌权益，到下一步选择。',start:'进入策略工作室',replay:'导入一手牌 ↘',readout:'选好牌面，看看数字怎么说。',learn:'规则与策略，随手查阅。',poker:'去 DPoker，和朋友开一桌 ↗'};
-translations.en.design={heroCopy:'Bring your instinct. Back it with evidence.\nFrom hand equity to your next move.',start:'Enter the decision room',replay:'Import a hand ↘',readout:'Build your hand. Let the numbers speak.',learn:'A little knowledge. A better hand.',poker:'Meet your friends at DPoker ↗'};
-translations.zh.buttons.gameManual='游戏手册';translations.zh.buttons.apiConfig='连接设置';
-translations.en.buttons.gameManual='The handbook';translations.en.buttons.apiConfig='Connection';
+translations.zh.design = {
+    heroCopy: '选一手牌，比较每种行动的期望值。\n再翻一张，看看权益如何变化。',
+    start: '进入策略工作室', replay: '导入一手牌 ↘', readout: '先选两张底牌，或载入示例开始复盘。',
+    learn: '规则与策略，随手查阅。', poker: '去 DPoker，和朋友开一桌 ↗'
+};
+translations.en.design = {
+    heroCopy: 'Compare the value of each move.\nTurn one more card and see how your equity shifts.',
+    start: 'Open the studio', replay: 'Import a hand ↘', readout: 'Pick two cards or load the example to begin.',
+    learn: 'Rules and strategy, at a glance.', poker: 'Meet your friends at DPoker ↗'
+};
+translations.zh.studio = {
+    home: 'QPDS 首页', edit: '编辑局面 ↑', nav: '主导航', close: '关闭', analysis: '分析结果',
+    example: '试算这手牌', exampleLink: '载入示例牌局',
+    continuing: '面对加注的跟注范围（可选）', continuingHint: '如 QQ+, AKs',
+    method: '权益计算方式', auto: '自动选择', exact: '精确枚举', sample: '蒙特卡罗模拟', budget: '模拟次数',
+    autoHint: '单挑时优先枚举可控规模的局面，其他情况使用模拟。',
+    exactHint: '枚举所有合法组合和后续公共牌，仅限单挑翻牌、转牌或河牌。',
+    sampleHint: '相同输入可重复模拟。增加样本可减小抽样误差。',
+    sampleOnly: '翻前或多人局面使用模拟。精确枚举适用于单挑翻牌及之后。',
+    timeout: '计算超时，请减少模拟次数或稍后重试。',
+    chips: '请检查筹码数值，金额须在 0 到 10 亿之间，最多两位小数。',
+    call: '跟注金额不能大于你的剩余筹码。',
+    empty: '你的筹码已用完，请选择仅计算权益。',
+    error: '分析未完成，请检查输入后重试。'
+};
+translations.en.studio = {
+    home: 'QPDS home', edit: 'Edit hand ↑', nav: 'Main navigation', close: 'Close', analysis: 'Analysis results',
+    example: 'Try this hand', exampleLink: 'Load an example',
+    continuing: 'Calls a raise (optional)', continuingHint: 'e.g. QQ+, AKs',
+    method: 'Equity method', auto: 'Automatic', exact: 'Exact enumeration', sample: 'Monte Carlo', budget: 'Simulation samples',
+    autoHint: 'Enumerate small heads-up spots and simulate larger ones.',
+    exactHint: 'All legal holdings and runouts. Available heads-up from the flop.',
+    sampleHint: 'Reproducible for the same inputs. More samples reduce sampling error.',
+    sampleOnly: 'Preflop and multiway spots use simulation. Exact mode starts on the flop, heads-up.',
+    timeout: 'Analysis timed out. Try fewer samples or retry later.',
+    chips: 'Check chip amounts. Use 0 to 1 billion, with up to two decimal places.',
+    call: 'The call amount exceeds the chips you have left.',
+    empty: 'No chips left to act. Choose Equity Only.',
+    error: 'Could not complete the analysis. Check the inputs and try again.'
+};
+translations.zh.review = {
+    editor: '对手范围编辑器', gridHint: '上方同花，下方不同花，对角线是对子。可用方向键移动，空格切换。支持 ATs+、A2s-A5s、AdKh，留空表示随机。',
+    clear: '清空范围', practice: '复盘与练习', import: '导入 DPoker 手牌记录',
+    privacy: '原文件只在本机读取。点击分析时，仅发送选中局面的参数，不包含备注、他人底牌或后续公共牌。',
+    decision: '你的决策点', prev: '← 上一步', next: '下一步 →', restore: '还原这一步',
+    manual: '已转为手动练习。可还原决策点并恢复当时的下注限制。',
+    edit: '可以修改范围来比较结果。修改牌面或筹码会转为手动练习。',
+    sidePot: '此局面涉及边池，仅支持摊牌权益分析。', truncated: '原记录只保留了前 128 次行动。',
+    size: '手牌文件不能超过 1 MB。', examples: '典型练习', choose: '选择一个局面',
+    aces: '翻前 · AA 对抗 KK', draw: '翻牌 · 同花与顺子组合听牌', quads: '河牌 · 公共四条与踢脚牌',
+    turn: '转牌 · 加注后谁会跟注', split: '河牌 · 三人平分公共皇家同花顺',
+    name: '给局面起个名字', save: '保存局面', saved: '已保存的局面', load: '载入', delete: '删除',
+    local: '仅保存在当前浏览器，最多保留最近 20 个局面。', unavailable: '浏览器存储不可用，未更改本地记录。',
+    limits: '下注限制（可选）', invested: '本街已经投入', minRaise: '最小完整加注增量', unknown: '未知时留空', canRaise: '允许加注'
+};
+translations.en.review = {
+    editor: 'Opponent range editor', gridHint: 'Suited above the diagonal, offsuit below, pairs on it. Move with arrows and toggle with Space. Try ATs+, A2s-A5s or AdKh. Empty means random.',
+    clear: 'Clear ranges', practice: 'Review & practice', import: 'Import a DPoker hand',
+    privacy: 'The file stays on this device. Analysis sends only the selected situation, excluding notes, other players’ cards and later board cards.',
+    decision: 'Your decision point', prev: '← Previous', next: 'Next →', restore: 'Restore step',
+    manual: 'Manual practice. Restore the recorded step to recover its betting limits.',
+    edit: 'Change ranges to compare results. Editing cards or stacks switches to manual practice.',
+    sidePot: 'Side pot detected. Only showdown equity is available.', truncated: ' Only the first 128 actions were recorded.',
+    size: 'Hand files must be 1 MB or smaller.', examples: 'Practice examples', choose: 'Choose a situation',
+    aces: 'Preflop · AA versus KK', draw: 'Flop · Flush and straight combo draw', quads: 'River · Board quads and kickers',
+    turn: 'Turn · Who calls a raise?', split: 'River · Three-way royal flush chop',
+    name: 'Name this situation', save: 'Save', saved: 'Saved situations', load: 'Load', delete: 'Delete',
+    local: 'This browser keeps the 20 most recent situations.', unavailable: 'Browser storage unavailable. Your saved list has not changed.',
+    limits: 'Betting limits (optional)', invested: 'Already bet this street', minRaise: 'Minimum full raise increment', unknown: 'Leave blank if unknown', canRaise: 'Raising allowed'
+};

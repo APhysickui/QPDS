@@ -1,55 +1,52 @@
 import { translations } from './translations.js';
 import { initWorkbench } from './workbench.js';
 import { initDesign } from './design.js';
+import { byId as $, cardLabel, copy, formatChips, gridNavigation, readStorage, writeStorage } from './controls.js';
+import { describeEstimate, renderEquity, renderCandidates, initResultTabs } from './equity.js';
+
 let analysisRun = 0;
+let activeRequest;
+let healthRequest;
+let workbench;
+let syncDeck;
 const API_STORAGE_KEY = 'qpds.apiBaseUrl';
-const API_QUERY_PARAM = 'api';
-const LOCAL_API_URL = 'http://localhost:8080';
-const GITHUB_DEFAULT_API_URL = 'https://qpds-backend.onrender.com';
+
 function sanitizeApiUrl(url) {
-    if (!url) {
-        return null;
-    }
+    if (!url) return null;
     try {
         const parsed = new URL(url);
-        if (!['http:', 'https:'].includes(parsed.protocol)) {
-            return null;
-        }
+        if (parsed.username || parsed.password || !['http:', 'https:'].includes(parsed.protocol)) return null;
+        if (location.protocol === 'https:' && parsed.protocol === 'http:' &&
+            !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) return null;
         return parsed.origin;
-    }
-    catch (error) {
+    } catch {
         return null;
     }
 }
-function resolveDefaultApiUrl() {
-    if (window.location.hostname.endsWith('github.io')) {
-        return GITHUB_DEFAULT_API_URL;
-    }
-    const override = sanitizeApiUrl(window.API_BASE_URL);
-    if (override) {
-        return override;
-    }
-    return LOCAL_API_URL;
+
+function defaultApiUrl() {
+    if (location.hostname.endsWith('.github.io')) return 'https://qpds-backend.onrender.com';
+    return sanitizeApiUrl(window.API_BASE_URL) || location.origin;
 }
-function resolveApiUrl({ skipQuery = false } = {}) {
-    if (!skipQuery) {
-        const params = new URLSearchParams(window.location.search);
-        const fromQuery = sanitizeApiUrl(params.get(API_QUERY_PARAM));
-        if (fromQuery) {
-            params.delete(API_QUERY_PARAM);
-            const nextQuery = params.toString();
-            const nextUrl = `${window.location.pathname}${nextQuery ? `?${nextQuery}` : ''}${window.location.hash}`;
-            window.history.replaceState({}, '', nextUrl);
-            localStorage.setItem(API_STORAGE_KEY, fromQuery);
-            return fromQuery;
-        }
+
+function resolveApiUrl() {
+    // A shared link must not silently redirect the next hand to a third party.
+    const url = new URL(location.href);
+    const suggested = sanitizeApiUrl(url.searchParams.get('api'));
+    if (url.searchParams.has('api')) {
+        url.searchParams.delete('api');
+        history.replaceState({}, '', url);
     }
-    const stored = sanitizeApiUrl(localStorage.getItem(API_STORAGE_KEY));
-    if (stored) {
-        return stored;
-    }
-    return resolveDefaultApiUrl();
+    const saved = sanitizeApiUrl(readStorage(API_STORAGE_KEY)) || defaultApiUrl();
+    if (!suggested || suggested === saved) return saved;
+    const message = readStorage('qpds.language') === 'en'
+        ? `Use ${suggested} for analysis? Only confirm if you trust this server with your cards and inputs.`
+        : `要切换到 ${suggested} 吗？分析时会向该服务器发送你的牌面和参数，请仅在信任该地址时确认。`;
+    if (!window.confirm(message)) return saved;
+    writeStorage(API_STORAGE_KEY, suggested);
+    return suggested;
 }
+
 let API_URL = resolveApiUrl();
 let deckGrid;
 let heroSlots;
@@ -95,7 +92,6 @@ let closeAnalysisOpponentBtn;
 let analysisSummaryBtn;
 let analysisStrategyBtn;
 let analysisOpponentBtn;
-let numOpponentsInput;
 let opponentModal;
 let opponentModalBtn;
 let opponentInlineBtn;
@@ -146,14 +142,14 @@ const actionLabels = {
         check: 'Check',
         call: 'Call',
         raise: 'Raise',
-        all_in: 'All-in'
+        all_in: 'All-in', allin: 'All-in', 'all-in': 'All-in', bet: 'Bet'
     },
     zh: {
         fold: '弃牌',
         check: '过牌',
         call: '跟注',
         raise: '加注',
-        all_in: '全下'
+        all_in: '全下', allin: '全下', 'all-in': '全下', bet: '下注'
     }
 };
 const suits = [
@@ -182,7 +178,7 @@ const percentFactorKeys = new Set([
     'pot_commitment'
 ]);
 const state = {
-    language: 'zh',
+    language: readStorage('qpds.language') === 'en' ? 'en' : 'zh',
     heroCards: [null, null],
     board: [null, null, null, null, null],
     street: 'PREFLOP',
@@ -235,7 +231,6 @@ window.addEventListener('DOMContentLoaded', () => {
     breakEvenValue = document.getElementById('breakEvenValue');
     errorBox = document.getElementById('errorBox');
     summaryGrid = document.getElementById('summaryGrid');
-    numOpponentsInput = document.getElementById('numOpponentsInput');
     opponentInsightsPanel = document.getElementById('opponentInsights');
     opponentArchetype = document.getElementById('opponentArchetype');
     opponentSummary = document.getElementById('opponentSummary');
@@ -287,14 +282,14 @@ window.addEventListener('DOMContentLoaded', () => {
     const beginnerTip = document.getElementById('beginnerTip');
     const dismissTip = document.getElementById('dismissTip');
     // 检查是否是第一次访问
-    const hasVisited = localStorage.getItem('qpds_visited');
+    const hasVisited = readStorage('qpds_visited');
     if (hasVisited) {
         beginnerTip.classList.add('hidden');
     }
     // 新手提示关闭事件
     dismissTip.addEventListener('click', () => {
         beginnerTip.classList.add('hidden');
-        localStorage.setItem('qpds_visited', 'true');
+        writeStorage('qpds_visited', 'true');
     });
     const closeAnalysisSummary = () => {
         if (analysisSummaryModal) {
@@ -391,19 +386,23 @@ window.addEventListener('DOMContentLoaded', () => {
         if (gameManualModal.classList.contains('show')) {
             gameManualModal.classList.remove('show');
         }
-        if (analysisSummaryModal && analysisSummaryModal.classList.contains('show')) {
+        if (analysisSummaryModal?.classList.contains('show')) {
             closeAnalysisSummary();
         }
-        if (analysisStrategyModal && analysisStrategyModal.classList.contains('show')) {
+        if (analysisStrategyModal?.classList.contains('show')) {
             closeAnalysisStrategy();
         }
-        if (analysisOpponentModal && analysisOpponentModal.classList.contains('show')) {
+        if (analysisOpponentModal?.classList.contains('show')) {
             closeAnalysisOpponent();
         }
-        if (opponentModal && opponentModal.classList.contains('show')) {
+        if (opponentModal?.classList.contains('show')) {
             opponentModal.classList.remove('show');
             opponentDraft = null;
         }
+    });
+    $('analysisOpponentConfigBtn').addEventListener('click', () => {
+        closeAnalysisOpponent();
+        queueMicrotask(openOpponentConfig);
     });
     if (opponentModalBtn && opponentModal) {
         opponentModalBtn.addEventListener('click', openOpponentConfig);
@@ -430,7 +429,10 @@ window.addEventListener('DOMContentLoaded', () => {
     if (opponentModalSave) {
         opponentModalSave.addEventListener('click', () => {
             if (opponentDraft) {
+                const invalid = opponentModal.querySelector('input:invalid');
+                if (invalid) { invalid.reportValidity(); return; }
                 state.opponent = cloneOpponentState(opponentDraft);
+                clearResult();
                 refreshSummary();
             }
             closeOpponentModal();
@@ -494,6 +496,14 @@ function renderPositionSelect(preferredPosition = state.position) {
 }
 function translatePage() {
     document.documentElement.lang = state.language;
+    for (const element of document.querySelectorAll('[data-i18n-aria]')) {
+        element.setAttribute('aria-label', t(element.dataset.i18nAria));
+    }
+    const paused = $('motionToggle').getAttribute('aria-pressed') === 'true';
+    $('motionToggle').setAttribute('aria-label', paused ? copy('播放装饰动画', 'Play animation') : copy('暂停装饰动画', 'Pause animation'));
+    for (const button of deckGrid.querySelectorAll('[data-card]')) {
+        button.setAttribute('aria-label', cardLabel(button.dataset.card));
+    }
     document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
         const text = t(key);
@@ -517,6 +527,8 @@ function translatePage() {
         }
     });
     renderPositionSelect(positionSelect.value || state.position);
+    workbench?.translate();
+    syncMethod();
     langToggle.textContent = state.language === 'en' ? '中文' : 'English';
     refreshSummary();
     if (state.lastResult) {
@@ -543,19 +555,19 @@ function updateApiStatusLabel(statusOverride) {
     if (!apiStatusLabel) {
         return;
     }
-    const copy = getStatusCopy();
+    const statusCopy = getStatusCopy();
     const status = statusOverride || state.apiStatus;
     let suffix = '';
     if (status === 'checking') {
-        suffix = copy.checking;
+        suffix = statusCopy.checking;
     }
     else if (status === 'ok') {
-        suffix = copy.connected;
+        suffix = statusCopy.connected;
     }
     else if (status === 'error') {
-        suffix = copy.failed;
+        suffix = statusCopy.failed;
     }
-    const parts = [`${copy.apiLabel}: ${API_URL}`];
+    const parts = [`${statusCopy.apiLabel}: ${API_URL}`];
     if (suffix) {
         parts.push(`(${suffix})`);
     }
@@ -563,9 +575,9 @@ function updateApiStatusLabel(statusOverride) {
 }
 function getBackendUnavailableMessage() {
     if (state.language === 'zh') {
-        return `无法连接后端服务：${API_URL}。请启动本地 Flask 后端，或点击“⚙️ API配置”按钮设置已部署的地址。`;
+        return `无法连接后端服务：${API_URL}。请启动本地 Flask 后端，或点击“连接设置”设置已部署的地址。`;
     }
-    return `Cannot reach backend service at ${API_URL}. Start the local Flask backend or use the ⚙️ API button to point to your deployed service.`;
+    return `Cannot reach backend service at ${API_URL}. Start the local Flask backend or use Connection to point to your deployed service.`;
 }
 function initApiConfig() {
     if (!apiConfigBtn) {
@@ -579,8 +591,9 @@ function initApiConfig() {
         }
         const trimmed = input.trim();
         if (!trimmed) {
-            localStorage.removeItem(API_STORAGE_KEY);
-            API_URL = resolveApiUrl({ skipQuery: true });
+            writeStorage(API_STORAGE_KEY, null);
+            API_URL = defaultApiUrl();
+            clearResult();
             state.apiStatus = 'idle';
             updateApiStatusLabel();
             window.alert(t('prompts.apiBaseCleared'));
@@ -593,7 +606,8 @@ function initApiConfig() {
             return;
         }
         API_URL = sanitized;
-        localStorage.setItem(API_STORAGE_KEY, API_URL);
+        writeStorage(API_STORAGE_KEY, API_URL);
+        clearResult();
         state.apiStatus = 'checking';
         updateApiStatusLabel('checking');
         initHealthCheck();
@@ -616,12 +630,14 @@ function buildDeck() {
             button.className = 'card-button';
             button.dataset.card = `${rank}${suit.code}`;
             button.dataset.suit = suit.key;
-            button.innerHTML = `${rank}${suit.symbol}`;
+            button.type = 'button';
+            button.textContent = `${rank}${suit.symbol}`;
             button.addEventListener('click', () => onDeckCardSelected(cardCode));
             row.appendChild(button);
         });
         deckGrid.appendChild(row);
     });
+    syncDeck = gridNavigation(deckGrid, [...deckGrid.querySelectorAll('button')]);
     updateDeckAvailability();
 }
 function createSlotElement(type, index, cardCode) {
@@ -633,13 +649,18 @@ function createSlotElement(type, index, cardCode) {
     const disabled = type === 'board' && index >= streetBoardCounts[state.street];
     slot.dataset.disabled = disabled ? 'true' : 'false';
     slot.disabled = disabled;
-    slot.setAttribute('aria-label', `${type === 'hero' ? 'Hole card' : 'Board card'} ${index + 1}${cardCode ? `: ${cardCode.toUpperCase()}` : ''}`);
+    const visiblePosition = (type === 'hero' ? 'P' : 'B') + (index + 1);
+    const labelText = type === 'hero' ? copy('底牌', 'Hole card') : copy('公共牌', 'Board card');
+    const description = cardCode ? cardLabel(cardCode) + copy('，点击移除', ', remove') : copy('空位', 'empty');
+    const visibleCard = cardCode ? cardCode[0].toUpperCase() + suits.find(item => item.code === cardCode[1]).symbol : '';
+    slot.setAttribute('aria-label', [visibleCard + visiblePosition, `${labelText} ${index + 1}`, description].join(' · '));
     if (disabled) {
         return slot;
     }
     const label = document.createElement('span');
     label.className = 'card-label';
-    label.textContent = type === 'hero' ? `P${index + 1}` : `B${index + 1}`;
+    label.setAttribute('aria-hidden', 'true');
+    label.textContent = visiblePosition;
     slot.appendChild(label);
     if (cardCode) {
         slot.dataset.filled = 'true';
@@ -666,6 +687,8 @@ function createSlotElement(type, index, cardCode) {
     return slot;
 }
 function renderSlots() {
+    const active = document.activeElement;
+    const returnFocus = active?.matches('.card-slot') ? active.dataset : null;
     heroSlots.innerHTML = '';
     state.heroCards.forEach((card, index) => {
         heroSlots.appendChild(createSlotElement('hero', index, card));
@@ -674,16 +697,22 @@ function renderSlots() {
     state.board.forEach((card, index) => {
         boardSlots.appendChild(createSlotElement('board', index, card));
     });
+    if (returnFocus) {
+        const slot = document.querySelector(`.card-slot[data-type="${returnFocus.type}"][data-index="${returnFocus.index}"]`);
+        slot?.focus({preventScroll: true});
+    }
+    workbench?.syncRanges();
+    syncMethod();
     refreshSummary();
 }
 function onSlotClick(type, index) {
-    clearBettingContext();
     const disabled = type === 'board' && index >= streetBoardCounts[state.street];
     if (disabled) {
         return;
     }
     const currentCard = type === 'hero' ? state.heroCards[index] : state.board[index];
     if (currentCard) {
+        clearBettingContext();
         clearSlot(type, index);
         return;
     }
@@ -723,7 +752,6 @@ function findNextAvailableSlot() {
     return null;
 }
 function onDeckCardSelected(cardCode) {
-    clearResult();
     if (isCardUsed(cardCode)) {
         return;
     }
@@ -734,6 +762,8 @@ function onDeckCardSelected(cardCode) {
     if (!targetSlot) {
         return;
     }
+    clearBettingContext();
+    clearResult();
     if (targetSlot.type === 'hero') {
         state.heroCards[targetSlot.index] = cardCode.toLowerCase();
     }
@@ -746,10 +776,17 @@ function onDeckCardSelected(cardCode) {
 }
 function updateDeckAvailability() {
     const used = new Set([...state.heroCards, ...state.board].filter(Boolean));
-    deckGrid.querySelectorAll('.card-button').forEach(button => {
-        const code = (button.dataset.card || '').toLowerCase();
-        button.dataset.used = used.has(code) ? 'true' : 'false';
-    });
+    const buttons = [...deckGrid.querySelectorAll('.card-button')];
+    const index = buttons.indexOf(document.activeElement);
+    for (const button of buttons) {
+        button.disabled = used.has(button.dataset.card.toLowerCase());
+        button.dataset.used = String(button.disabled);
+    }
+    if (index >= 0 && buttons[index].disabled) {
+        const next = [...buttons.slice(index + 1), ...buttons.slice(0, index)].find(b => !b.disabled);
+        next?.focus({ preventScroll: true });
+    }
+    syncDeck?.();
 }
 function onStreetChange(value) {
     clearResult();
@@ -761,6 +798,7 @@ function onStreetChange(value) {
         state.selectedSlot = null;
     }
     renderSlots();
+    updateDeckAvailability();
 }
 function resetBoardSelections() {
     clearBettingContext();
@@ -776,70 +814,14 @@ function resetBoardSelections() {
     updateDeckAvailability();
     clearResult();
     showError('');
-    state.opponent = {
-        aggression: 0.6,
-        tightness: 0.5,
-        bluff: 0.3,
-        confidence: 0.6,
-        tilt: 0.4,
-        betPct: 65,
-        action: {
-            street: 'PREFLOP',
-            type: 'bet',
-            amount: null,
-            pot: null
-        },
-        notes: ''
-    };
-    if (opAggressionInput) {
-        opAggressionInput.value = 6;
-        opAggressionInput.dispatchEvent(new Event('input'));
-    }
-    if (opTightnessInput) {
-        opTightnessInput.value = 5;
-        opTightnessInput.dispatchEvent(new Event('input'));
-    }
-    if (opBluffInput) {
-        opBluffInput.value = 3;
-        opBluffInput.dispatchEvent(new Event('input'));
-    }
-    if (opConfidenceInput) {
-        opConfidenceInput.value = 6;
-        opConfidenceInput.dispatchEvent(new Event('input'));
-    }
-    if (opTiltInput) {
-        opTiltInput.value = 4;
-        opTiltInput.dispatchEvent(new Event('input'));
-    }
-    if (opBetPctInput) {
-        opBetPctInput.value = 65;
-        opBetPctInput.dispatchEvent(new Event('input'));
-    }
-    if (opActionStreet) {
-        opActionStreet.value = 'PREFLOP';
-        opActionStreet.dispatchEvent(new Event('change'));
-    }
-    if (opActionType) {
-        opActionType.value = 'bet';
-        opActionType.dispatchEvent(new Event('change'));
-    }
-    if (opActionAmount) {
-        opActionAmount.value = '';
-        opActionAmount.dispatchEvent(new Event('input'));
-    }
-    if (opActionPot) {
-        opActionPot.value = '';
-        opActionPot.dispatchEvent(new Event('input'));
-    }
-    if (opNotesInput) {
-        opNotesInput.value = '';
-        state.opponent.notes = '';
-    }
+    state.opponent = structuredClone(defaultOpponent);
+    opponentDraft = cloneOpponentState(state.opponent);
+    syncOpponentControls();
     refreshSummary();
 }
 function buildOpponentObservationPayload() {
     const { action } = state.opponent;
-    if (!action || !action.street || !action.type) {
+    if (!action?.street || !action.type) {
         return null;
     }
     const payload = {
@@ -852,7 +834,7 @@ function buildOpponentObservationPayload() {
     }
     return payload;
 }
-function getOpponentStatsPayload() {
+function getOpponentStatsPayload(includeNotes) {
     const stats = {
         aggression: state.opponent.aggression,
         tightness: state.opponent.tightness,
@@ -861,7 +843,7 @@ function getOpponentStatsPayload() {
         confidence: state.opponent.confidence,
         tilt: state.opponent.tilt
     };
-    if (state.opponent.notes && state.opponent.notes.trim()) {
+    if (includeNotes && state.opponent.notes?.trim()) {
         stats.notes = state.opponent.notes.trim();
     }
     return stats;
@@ -879,8 +861,8 @@ function buildOpponentPreviousActions() {
             pot: observation.pot
         }];
 }
-function gatherGameState() {
-    const opponentStats = getOpponentStatsPayload();
+function gatherGameState(includeNotes = false) {
+    const opponentStats = getOpponentStatsPayload(includeNotes);
     const previousActions = buildOpponentPreviousActions();
     const payload = {
         hero_cards: state.heroCards.filter(Boolean).map(card => card.toUpperCase()),
@@ -891,7 +873,10 @@ function gatherGameState() {
         villain_stack: parseFloat(document.getElementById('villainStackInput').value) || 0,
         position: positionSelect.value,
         street: state.street,
-        villain_range: document.getElementById('rangeInput').value || null,
+        villain_range: $('rangeInput').value.trim() || null,
+        continuing_range: $('continuingRange').disabled ? null : $('continuingRange').value.trim() || null,
+        method: $('methodSelect').value,
+        iterations: Number($('iterationSelect').value),
         hero_bet: Number(document.getElementById('heroBetInput').value) || 0,
         can_raise: document.getElementById('canRaiseInput').checked,
         risk_preference: Number(riskSlider.value),
@@ -910,6 +895,7 @@ function gatherGameState() {
     return payload;
 }
 function showLoading() {
+    $('analysisPanel').setAttribute('aria-busy', 'true');
     loadingIndicator.classList.add('active');
     resultBanner.style.display = 'none';
     strategySnapshot.classList.remove('active');
@@ -917,10 +903,20 @@ function showLoading() {
     factorsGrid.innerHTML = '';
 }
 function hideLoading() {
+    $('analysisPanel').setAttribute('aria-busy', 'false');
     loadingIndicator.classList.remove('active');
 }
 function clearResult() {
     analysisRun++;
+    activeRequest?.abort();
+    activeRequest = null;
+    showError('');
+    renderEquity(null);
+    $('analysisPanel').removeAttribute('data-kind');
+    $('analysisNotice').textContent = '';
+    $('candidateTable')?.remove();
+    strategySnapshot.querySelector('.sensitivity')?.remove();
+    analysisStrategyBtn.disabled = analysisOpponentBtn.disabled = true;
     hideLoading();
     resultBanner.style.display = 'none';
     strategySnapshot.classList.remove('active');
@@ -1012,6 +1008,31 @@ function displayFactors(factors) {
         factorsGrid.appendChild(card);
     });
 }
+const profileEnglish = {
+    '平衡型': 'Balanced',
+    '跟注站（Calling Station）': 'Calling station',
+    '被动松型': 'Loose-passive',
+    '紧凶型（TAG）': 'Tight-aggressive (TAG)',
+    '松凶型（LAG）': 'Loose-aggressive (LAG)',
+    '紧弱型（Nit）': 'Tight-passive (Nit)',
+    '近期下注尺度偏大，面对施压需准备反击或缩短范围。': 'Large recent bets increase pressure. Reconsider the range that can continue.',
+    '下注尺度偏保守，可适度加大诈唬频率。': 'Small bet sizes suggest exploring how more bluffs would perform.',
+    '诈唬倾向高，适合轻度跟注扩大摊牌频率。': 'A high bluff estimate can make lighter calls more attractive.',
+    '诈唬频率低，重视价值下注。': 'The profile suggests few bluffs. Look for value bets.',
+    '筹码与气势优势在对手侧，谨慎制定对抗计划。': 'Stack pressure favors the opponent. Check your exposure.',
+    '对手压力较大，可增加持续下注。': 'The opponent may be under pressure. Compare continuation bets.',
+    '公共牌对对手更有利，警惕强力组合。': 'This board may favor the opponent. Check their strongest combinations.',
+    '公共牌更利于我们，可增添攻击频率。': 'This board may favor you. Compare more aggressive lines.',
+    '暂无明显倾向，保持平衡策略。': 'No clear tendency based on these inputs.'
+};
+
+function profileText(value) {
+    if (!value || state.language !== 'en') return value || '';
+    return value.split(' | ').map(part => profileEnglish[part] || part
+        .replace('常见动作：', 'Frequent action: ')
+        .replace('当前街：', 'Street: ')).join(' · ');
+}
+
 function renderOpponentInsights(profile, factors) {
     if (!opponentInsightsPanel) {
         return;
@@ -1036,10 +1057,10 @@ function renderOpponentInsights(profile, factors) {
     state.opponentProfile = resolved;
     opponentInsightsPanel.style.display = 'block';
     if (opponentArchetype) {
-        opponentArchetype.textContent = resolved.classification || '';
+        opponentArchetype.textContent = profileText(resolved.classification);
     }
     if (opponentSummary) {
-        opponentSummary.textContent = resolved.summary || '';
+        opponentSummary.textContent = profileText(resolved.summary);
     }
     if (opponentAggressionMetric) {
         opponentAggressionMetric.textContent = formatPercent(resolved.aggression_index ?? factors?.opponent_aggression ?? 0, 1);
@@ -1072,10 +1093,10 @@ function renderOpponentInsights(profile, factors) {
             opponentNotesContainer.appendChild(empty);
         }
         else {
-            notes.slice(0, 4).forEach(note => {
+            [...new Set(notes)].slice(0, 4).forEach(note => {
                 const item = document.createElement('div');
                 item.className = 'insight-note';
-                item.textContent = note;
+                item.textContent = profileText(note);
                 opponentNotesContainer.appendChild(item);
             });
         }
@@ -1143,28 +1164,7 @@ function renderAnalysisCards() {
         analysisBoardCards.appendChild(createCardBadgeElement(boardCards[i] || null));
     }
 }
-function roundToMultiple(value, base = 5) {
-    if (!Number.isFinite(value)) {
-        return 0;
-    }
-    const sign = value >= 0 ? 1 : -1;
-    let rounded = Math.round(Math.abs(value) / base) * base;
-    if (rounded === 0 && value !== 0) {
-        rounded = base;
-    }
-    return rounded * sign;
-}
-function formatChips(amount) {
-    if (amount === null || amount === undefined || amount === '') {
-        return '-';
-    }
-    const num = Number(amount);
-    if (!Number.isFinite(num)) {
-        return '-';
-    }
-    const rounded = roundToMultiple(num, 5);
-    return `${rounded}`;
-}
+
 function refreshSummary() {
     const summaryLabels = translations[state.language].summary.items;
     const summaryData = [
@@ -1258,9 +1258,13 @@ function renderStrategySummary(data) {
 }
 function showRecommendation(data) {
     state.lastResult = { kind: 'recommendation', data };
+    $('analysisPanel').dataset.kind = 'recommendation';
+    $('resultLabel').textContent = t('result.action');
+    analysisStrategyBtn.disabled = false;
+    analysisOpponentBtn.disabled = !data.opponent_profile;
     const actionText = translateAction(data.action);
     if (data.amount && data.action && ['raise', 'all_in'].includes(data.action.toLowerCase()) && Number(data.amount) > 0) {
-        actionValue.textContent = `${actionText}${data.raise_to != null ? (state.language === 'zh' ? '至 ' : ' to ') + formatChips(data.raise_to) : ' ' + formatChips(data.amount)}`;
+        actionValue.textContent = `${actionText}${data.raise_to != null ? (state.language === 'zh' ? '至 ' : ' to ') + formatChips(data.raise_to) : ` ${formatChips(data.amount)}`}`;
     }
     else {
         actionValue.textContent = actionText;
@@ -1272,7 +1276,7 @@ function showRecommendation(data) {
         confidenceValue.textContent = '-';
     }
     if (typeof data.expected_value === 'number') {
-        evValue.textContent = formatChips(data.expected_value);
+        evValue.textContent = data.expected_value.toFixed(2);
     }
     else {
         evValue.textContent = '-';
@@ -1293,29 +1297,25 @@ function showRecommendation(data) {
     }
     displayFactors(data.all_factors || data.factors_used);
     renderStrategySummary(data);
-    renderCandidates(data);
+    renderEquity(data.equity_stats, state.street, data.break_even_equity);
+    renderCandidates(data, gatherGameState(), translateAction);
     renderOpponentInsights(data.opponent_profile, data.all_factors);
     refreshSummary();
 }
 function showEquityOnly(data) {
     state.lastResult = { kind: 'equity', data };
-    const percent = typeof data.win_percentage === 'number'
-        ? data.win_percentage.toFixed(1)
-        : (typeof data.equity === 'number' ? (data.equity * 100).toFixed(1) : '-');
-    actionValue.textContent = `${percent}%`;
-    confidenceValue.textContent = '-';
-    evValue.textContent = '-';
+    $('analysisPanel').dataset.kind = 'equity';
+    $('resultLabel').textContent = t('factors.names.equity');
+    const percent = typeof data.equity === 'number' ? data.equity * 100 : data.win_percentage;
+    actionValue.textContent = `${percent.toFixed(2)}%`;
+    confidenceValue.textContent = evValue.textContent = '–';
     resultBanner.style.display = 'grid';
-    const interval = Array.isArray(data.confidence_interval_95)
-        ? data.confidence_interval_95.map(value => formatPercent(value, 1)).join(' – ')
-        : null;
-    explanationBox.textContent = state.language === 'zh'
-        ? `当前手牌对输入范围的权益${interval ? `；95% 蒙特卡罗区间 ${interval}` : ''}`
-        : `Equity versus the selected range${interval ? `; 95% Monte Carlo interval ${interval}` : ''}`;
-    explanationBox.style.display = 'block';
+    renderEquity(data, state.street);
+    const interval = data.method !== 'exact' && Array.isArray(data.confidence_interval_95)
+        ? data.confidence_interval_95.map(value => formatPercent(value, 2)).join(' – ') : null;
+    explanationBox.textContent = describeEstimate(data) + (interval ? ` · 95% ${interval}` : '');
     strategySnapshot.classList.remove('active');
-    factorsGrid.innerHTML = '';
-    renderOpponentInsights(data.opponent_profile || null, null);
+    renderOpponentInsights(null, null);
     refreshSummary();
 }
 function showError(message) {
@@ -1327,58 +1327,82 @@ function showError(message) {
     errorBox.textContent = message;
     errorBox.classList.add('active');
 }
-function validateBeforeRequest() {
-    if (state.heroCards.filter(Boolean).length !== 2) {
-        showError(t('errors.missingCards'));
+function syncMethod() {
+    const method = $('methodSelect');
+    const eligible = state.street !== 'PREFLOP' && state.numOpponents === 1;
+    method.querySelector('[value="exact"]').disabled = !eligible;
+    if (!eligible && method.value === 'exact') method.value = 'auto';
+    $('iterationSelect').disabled = method.value === 'exact';
+    const hint = method.value === 'exact' ? 'exactHint' :
+        method.value === 'monte_carlo' ? 'sampleHint' : eligible ? 'autoHint' : 'sampleOnly';
+    $('methodHint').textContent = t(`studio.${hint}`);
+    $('sidePotNotice').hidden = !state.analysisBlocked;
+    $('recommendButton').disabled = state.analysisBlocked;
+}
+
+function validateBeforeRequest(equityOnly = false, saving = false) {
+    function problem(message, field) {
+        showError(message);
+        if (field) {
+            const details = field.closest('details');
+            if (details) details.open = true;
+            field.focus();
+        }
         return false;
     }
-    const requiredBoard = streetBoardCounts[state.street];
-    if (state.board.filter(Boolean).length !== requiredBoard) {
-        showError(t('errors.boardRequirement'));
-        return false;
+    if (state.heroCards.filter(Boolean).length !== 2) {
+        return problem(t('errors.missingCards'), heroSlots.querySelector('[data-filled=false]'));
+    }
+    if (state.board.filter(Boolean).length !== streetBoardCounts[state.street]) {
+        return problem(t('errors.boardRequirement'), boardSlots.querySelector('[data-filled=false]'));
+    }
+    if (!$('rangeInput').checkValidity()) return problem($('rangeCount').textContent, $('rangeInput'));
+    if (!equityOnly) {
+        if (!saving && state.analysisBlocked) return problem(t('review.sidePot'));
+        if (!$('continuingRange').checkValidity()) return problem($('continuingCount').textContent, $('continuingRange'));
+        const invalid = $('statePanel').querySelector('input[type=number]:invalid');
+        if (invalid) return problem(t('studio.chips'), invalid);
+        if (getNumericValue('toCallInput') > getNumericValue('heroStackInput')) {
+            return problem(t('studio.call'), $('toCallInput'));
+        }
+        if (!saving && getNumericValue('heroStackInput') === 0) return problem(t('studio.empty'), $('heroStackInput'));
     }
     showError('');
     return true;
 }
-async function request(endpoint, payload) {
-    const controller = new AbortController();
+
+async function request(endpoint, payload, controller) {
     const timer = setTimeout(() => controller.abort(), 60000);
     try {
-        const response = await fetch(`${API_URL}${endpoint}`, {
+        const response = await fetch(API_URL + endpoint, {
             method: 'POST',
             signal: controller.signal,
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(payload)
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload),
+            redirect: 'error'
         });
-        if (!response.ok) {
-            state.apiStatus = 'ok';
-            updateApiStatusLabel('ok');
-            const errorData = await response.json().catch(() => ({}));
-            const message = errorData.error || `HTTP ${response.status}`;
-            throw new Error(message);
-        }
-        state.apiStatus = 'ok';
-        updateApiStatusLabel('ok');
-        return response.json();
-    }
-    catch (error) {
-        if (error instanceof TypeError || error.message === 'Failed to fetch') {
+        const data = await response.json().catch(() => null);
+        if (controller.signal.aborted) throw new Error(t('studio.timeout'));
+        state.apiStatus = response.status >= 500 || !data ? 'error' : 'ok';
+        updateApiStatusLabel();
+        if (!response.ok || !data) throw new Error(data?.error || t('studio.error'));
+        return data;
+    } catch (error) {
+        if (controller.signal.aborted) throw new Error(t('studio.timeout'));
+        if (error instanceof TypeError) {
             state.apiStatus = 'error';
-            updateApiStatusLabel('error');
+            updateApiStatusLabel();
             throw new Error(getBackendUnavailableMessage());
         }
-        if (error.name === 'AbortError')
-            throw new Error('计算超时，请减少对手数量或稍后重试。');
         throw error;
-    }
-    finally {
+    } finally {
         clearTimeout(timer);
     }
 }
 function localizeBackendMessage(message) {
     if (state.language === 'zh') {
+        if (message.includes('joint deal')) return '对手范围无法组成足够的多人牌局，请扩大范围或减少对手人数。';
+        if (message.includes('no legal hands')) return '已知牌阻断了所有对手组合，请调整范围。';
         if (message.includes('exactly two hero cards')) {
             return '德州扑克规则要求你必须持有两张不同的底牌。';
         }
@@ -1397,20 +1421,40 @@ function localizeBackendMessage(message) {
 async function handleRecommendation() { return analyze(false); }
 async function handleEquityOnly() { return analyze(true); }
 async function analyze(equityOnly) {
-    if (!equityOnly && state.analysisBlocked) { showError('此局面涉及边池，只支持权益分析。'); return; }
-    if (!validateBeforeRequest()) return;
-    const run=++analysisRun, payload=gatherGameState(), fingerprint=JSON.stringify(payload);
+    clearResult();
+    if (!validateBeforeRequest(equityOnly)) return;
+    const run = analysisRun;
+    const payload = gatherGameState();
+    const fingerprint = JSON.stringify(payload);
+    healthRequest?.abort();
+    activeRequest = new AbortController();
     showLoading();
+    const trigger = document.activeElement;
     try {
-        const data=await request(equityOnly?'/api/get_equity':'/api/get_recommendation',equityOnly?{
-            hero_cards:payload.hero_cards,board:payload.board,villain_range:payload.villain_range,
-            num_opponents: payload.num_opponents,iterations:10000
-        }:payload);
-        if(run===analysisRun && fingerprint===JSON.stringify(gatherGameState())) {
-            if(equityOnly)showEquityOnly(data);else showRecommendation(data);
+        const data = await request(equityOnly ? '/api/get_equity' : '/api/get_recommendation', equityOnly ? {
+            hero_cards: payload.hero_cards, board: payload.board, villain_range: payload.villain_range,
+            num_opponents: payload.num_opponents, iterations: payload.iterations, method: payload.method
+        } : payload, activeRequest);
+        if (run !== analysisRun || fingerprint !== JSON.stringify(gatherGameState())) return;
+        if (equityOnly) showEquityOnly(data);
+        else showRecommendation(data);
+        $('analysisNotice').textContent = `${$('resultLabel').textContent} ${actionValue.textContent}`;
+        const panel = $('analysisPanel');
+        const rect = panel.getBoundingClientRect();
+        if (trigger === document.activeElement && (rect.top < 0 || rect.top > innerHeight - 240)) {
+            panel.scrollIntoView({block: 'start'});
         }
-    } catch(error) { if(run===analysisRun)showError(localizeBackendMessage(error.message)); }
-    finally { if(run===analysisRun)hideLoading(); }
+    } catch (error) {
+        if (run === analysisRun) {
+            clearResult();
+            showError(localizeBackendMessage(error.message));
+        }
+    } finally {
+        if (run === analysisRun) {
+            activeRequest = null;
+            hideLoading();
+        }
+    }
 }
 function initPositionSelect() {
     renderPositionSelect();
@@ -1448,6 +1492,8 @@ function initNumericInputs() {
                 state.numOpponents = value;
                 el.value = value;
                 renderPositionSelect();
+                workbench.syncRanges();
+                syncMethod();
             }
             refreshSummary();
         });
@@ -1456,13 +1502,20 @@ function initNumericInputs() {
 function initLanguageToggle() {
     langToggle.addEventListener('click', () => {
         state.language = state.language === 'en' ? 'zh' : 'en';
+        writeStorage('qpds.language', state.language);
+        showError('');
         translatePage();
         renderSlots();
     });
 }
 function initButtons() {
-    const analysisInputs=new Set(['rangeInput','potInput','toCallInput','heroStackInput','villainStackInput','numOpponentsInput','positionSelect','riskSlider','heroBetInput','minRaiseInput','canRaiseInput']);
-    document.addEventListener('input',event=>{if(analysisInputs.has(event.target.id))clearResult();});
+    const analysisInputs = new Set(['rangeInput', 'continuingRange', 'potInput', 'toCallInput',
+        'heroStackInput', 'villainStackInput', 'numOpponentsInput', 'positionSelect', 'riskSlider',
+        'heroBetInput', 'minRaiseInput', 'canRaiseInput', 'methodSelect', 'iterationSelect']);
+    document.addEventListener('input', event => {
+        if (analysisInputs.has(event.target.id)) clearResult();
+        if (event.target.id === 'methodSelect') syncMethod();
+    });
     document.getElementById('recommendButton').addEventListener('click', handleRecommendation);
     document.getElementById('equityButton').addEventListener('click', handleEquityOnly);
     document.getElementById('resetButton').addEventListener('click', resetBoardSelections);
@@ -1598,28 +1651,25 @@ function syncOpponentControls() {
         opNotesInput.value = opponentDraft.notes || '';
     }
 }
-function initHealthCheck(options = {}) {
-    const { silent = false } = options;
+async function initHealthCheck({ silent = false } = {}) {
+    healthRequest?.abort();
+    const controller = new AbortController();
+    healthRequest = controller;
     state.apiStatus = 'checking';
-    updateApiStatusLabel('checking');
-    return fetch(`${API_URL}/health`)
-        .then((response) => {
-        if (!response.ok) {
-            throw new Error('Health check failed');
-        }
-        state.apiStatus = 'ok';
-        updateApiStatusLabel('ok');
-        if (!silent) {
-            showError('');
-        }
-    })
-        .catch(() => {
+    updateApiStatusLabel();
+    const timer = setTimeout(() => controller.abort('timeout'), 60000);
+    try {
+        const response = await fetch(`${API_URL}/health`, {signal: controller.signal, cache: 'no-store'});
+        if (!response.ok || (await response.json()).status !== 'healthy') throw new Error('Health check failed');
+        if (!controller.signal.aborted) state.apiStatus = 'ok';
+    } catch {
+        if (controller.signal.aborted && controller.signal.reason !== 'timeout') return;
         state.apiStatus = 'error';
-        updateApiStatusLabel('error');
-        if (!silent) {
-            showError(getBackendUnavailableMessage());
-        }
-    });
+        if (!silent) showError(getBackendUnavailableMessage());
+    } finally {
+        clearTimeout(timer);
+        if (healthRequest === controller) updateApiStatusLabel();
+    }
 }
 function initAccessibleModals() {
     document.querySelectorAll('.modal-overlay[role="dialog"]').forEach(modal => {
@@ -1627,15 +1677,19 @@ function initAccessibleModals() {
         modal.setAttribute('aria-hidden', 'true');
         const syncState = () => {
             const isOpen = modal.classList.contains('show');
-            modal.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
             if (isOpen) {
                 returnFocus = document.activeElement;
+                modal.setAttribute('aria-hidden', 'false');
+                modal.querySelector('.modal-content').scrollTop = 0;
+                document.querySelector('.app').inert = true;
                 const first = modal.querySelector('button, input, select, textarea, [tabindex]:not([tabindex="-1"])');
                 first?.focus();
             }
-            else if (returnFocus && document.contains(returnFocus)) {
-                returnFocus.focus();
+            else {
+                document.querySelector('.app').inert = Boolean(document.querySelector('.modal-overlay.show'));
+                if (returnFocus && document.contains(returnFocus)) returnFocus.focus({preventScroll: true});
                 returnFocus = null;
+                modal.setAttribute('aria-hidden', 'true');
             }
         };
         new MutationObserver(syncState).observe(modal, {
@@ -1665,46 +1719,53 @@ function initAccessibleModals() {
 }
 function bootstrap() {
     initDesign();
+    initResultTabs();
     initAccessibleModals();
     initApiConfig();
     initStreetOptions();
     initPositionSelect();
     initDeckAndSlots();
-    initWorkbench({ gather: gatherGameState, apply: applySituation, request, onError: showError });
+    workbench = initWorkbench({
+        gather: () => gatherGameState(true), apply: applySituation, onError: showError,
+        getState: () => state, analyze, validate: validateBeforeRequest, translateAction, t
+    });
     initButtons();
     initNumericInputs();
     initRiskSlider();
     initOpponentControls();
     initLanguageToggle();
     translatePage();
+    clearResult();
     initHealthCheck();
 }
 function clearBettingContext() {
+    workbench?.detach();
     if (state.bettingContext) {
         state.bettingContext = null;
         state.analysisBlocked = false;
         document.getElementById('minRaiseInput').value = '';
         document.getElementById('heroBetInput').value = '0';
         document.getElementById('canRaiseInput').checked = true;
-        document.getElementById('replayNote').textContent = '已转为手动练习；请重新确认下注限制。';
+        renderPositionSelect();
+        syncMethod();
     }
 }
-function applySituation(payload, { blocked = false } = {}) {
-    if (!Array.isArray(payload.hero_cards) || payload.hero_cards.length !== 2 || !Array.isArray(payload.board) || !(payload.street in streetBoardCounts) || payload.board.length !== streetBoardCounts[payload.street])
-        throw new Error('局面牌面不完整');
-    const normalized = payload.hero_cards.concat(payload.board).map(c => String(c).toUpperCase());
-    if (normalized.some(c => !/^[2-9TJQKA][SHDC]$/.test(c)) || new Set(normalized).size !== normalized.length)
-        throw new Error('局面包含无效或重复卡牌');
+function applySituation(payload) {
+    state.selectedSlot = null;
+    const normalized = payload.hero_cards.concat(payload.board);
     state.heroCards = normalized.slice(0, 2).map(c => c.toLowerCase());
     state.board = Array.from({ length: 5 }, (_, i) => normalized[i + 2]?.toLowerCase() || null);
     state.street = payload.street;
     state.numOpponents = payload.num_opponents;
     state.bettingContext = { ...payload };
-    state.analysisBlocked = blocked || payload.side_pot === true;
+    state.analysisBlocked = payload.side_pot === true;
     for (const [id, key] of Object.entries({ potInput: 'pot_size', toCallInput: 'to_call', heroStackInput: 'hero_stack', villainStackInput: 'villain_stack', numOpponentsInput: 'num_opponents', heroBetInput: 'hero_bet', minRaiseInput: 'min_raise' }))
         document.getElementById(id).value = payload[key] ?? '';
     document.getElementById('canRaiseInput').checked = payload.can_raise !== false;
-    document.getElementById('rangeInput').value = payload.villain_range || '';
+    $('rangeInput').value = payload.villain_range || '';
+    $('continuingRange').value = payload.continuing_range || '';
+    $('methodSelect').value = ['exact', 'monte_carlo'].includes(payload.method) ? payload.method : 'auto';
+    $('iterationSelect').value = [2000, 10000, 50000, 100000].includes(payload.iterations) ? payload.iterations : 10000;
     state.opponent = structuredClone(defaultOpponent);
     const stats = payload.opponent_stats;
     if (stats) {
@@ -1715,6 +1776,11 @@ function applySituation(payload, { blocked = false } = {}) {
             state.opponent.bluff = stats.bluff_frequency;
         if (typeof stats.recent_bet_pct === 'number')
             state.opponent.betPct = stats.recent_bet_pct;
+        if (typeof stats.notes === 'string') state.opponent.notes = stats.notes;
+    }
+    const action = payload.previous_actions?.[0];
+    if (action && Number.isFinite(action.amount) && Number.isFinite(action.pot)) {
+        state.opponent.action = {street: action.street, type: action.action, amount: action.amount, pot: action.pot};
     }
     opponentDraft = cloneOpponentState(state.opponent);
     syncOpponentControls();
@@ -1727,38 +1793,9 @@ function applySituation(payload, { blocked = false } = {}) {
     clearResult();
     showError('');
 }
-function renderCandidates(data) {
-    document.getElementById('candidateTable')?.remove();
-    if (!Array.isArray(data.candidates))
-        return;
-    const table = document.createElement('table');
-    table.id = 'candidateTable';
-    table.className = 'candidate-table';
-    const zh = state.language === 'zh';
-    const caption = document.createElement('caption');
-    caption.textContent = zh ? '相同假设下的动作比较（筹码）' : 'Actions under the same assumptions (chips)';
-    table.append(caption);
-    const header = document.createElement('tr');
-    for (const text of zh ? ['动作', '新增投入', '估算 EV'] : ['Action', 'Invest', 'Est. EV']) {
-        const th = document.createElement('th');
-        th.textContent = text;
-        header.append(th);
-    }
-    table.append(header);
-    for (const c of data.candidates) {
-        const row = document.createElement('tr');
-        if (c.action === data.action && c.amount === data.amount)
-            row.className = 'selected';
-        for (const text of [translateAction(c.action), formatChips(c.amount), Number(c.expected_value).toFixed(2)]) {
-            const td = document.createElement('td');
-            td.textContent = text;
-            row.append(td);
-        }
-        table.append(row);
-    }
-    strategySnapshot.append(table);
-}
+
 const assumptionTranslations = {
+    'The same continuing range applies to every size; other legal holdings fold': '每档加注使用同一跟注范围，其余可用组合按弃牌处理。',
     'Stability tests equity +/- 2 percentage points and fold rate +/- 5 percentage points': '建议稳定性检查权益上下浮动 2 个百分点、弃牌率上下浮动 5 个百分点时主建议是否改变。',
     'Uses the supplied opponent range': '权益基于你输入的对手范围。',
     'Assumes uniformly random opponent hole cards': '未指定范围，按均匀随机对手底牌估算。',
