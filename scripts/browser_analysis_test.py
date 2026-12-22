@@ -60,6 +60,8 @@ def check_studio(page, expect, posts):
     expect(at('#equityReport')).to_contain_text('49.27%')
     expect(at('#equityReport')).to_contain_text('23,760')
     expect(at('#rangeCount')).to_contain_text('24 / 1081')
+    expect(at('#potPreview')).to_contain_text('16.67%')
+    expect(at('#breakEvenValue')).to_have_text('16.67%')
     at('#actionTab').focus()
     page.keyboard.press('ArrowRight')
     expect(at('#runoutTab')).to_be_focused()
@@ -77,6 +79,8 @@ def check_studio(page, expect, posts):
     at('.sensitivity input').first.fill('100')
     expect(at('.scenario-result')).to_contain_text('100.00')
     expect(at('#evValue')).to_have_text(original)
+    at('.sensitivity button').click()
+    expect(at('.scenario-result')).to_contain_text(original)
     at('#analysisOpponentBtn').click()
     expect(at('#opponentArchetype')).to_have_text('Balanced')
     at('#analysisOpponentConfigBtn').click()
@@ -217,6 +221,24 @@ def run(url, screenshots, proxy):
 
         try:
             page = open_page(1440)
+            # A URL hint must never silently persist a different API.
+            prompts = []
+
+            def decline(dialog):
+                prompts.append(dialog.message)
+                dialog.dismiss()
+
+            page.on('dialog', decline)
+            page.goto(url.rstrip('/') + '/?api=https%3A%2F%2Fexample.invalid', wait_until='domcontentloaded')
+            expect(page.locator('#deckGrid button')).to_have_count(52)
+            assert len(prompts) == 1 and 'example.invalid' in prompts[0]
+            assert 'api=' not in page.url
+            assert page.evaluate("localStorage.getItem('qpds.apiBaseUrl')") is None
+            expect(page.locator('#motionToggle')).to_have_attribute('aria-pressed', 'true')
+            page.locator('#motionToggle').click()
+            expect(page.locator('html')).to_have_attribute('data-motion', 'on')
+            page.locator('#motionToggle').click()
+            expect(page.locator('html')).to_have_attribute('data-motion', 'off')
             check_studio(page, expect, posts)
             check_replay(page, expect, posts)
             check_stale(page, expect)
@@ -235,6 +257,12 @@ def run(url, screenshots, proxy):
                 check_layout(page)
                 if screenshots:
                     page.screenshot(path=screenshots / f'runouts-{width}.png', full_page=True)
+                    if width == 1440:
+                        for lang in ('zh', 'en'):
+                            if lang == 'en':
+                                page.locator('#langToggle').click()
+                            expect(page.locator('.runout-grid')).to_be_visible()
+                            page.locator('#mainContent').screenshot(path=screenshots / f'workspace-{lang}.png')
                 page.locator('#resetButton').click()
                 expect(page.locator('#resultBanner')).to_be_hidden()
                 page.locator('[data-card="As"]').click()

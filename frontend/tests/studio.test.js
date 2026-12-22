@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { formatChips } from '../controls.js';
+import { callPrice, formatChips } from '../controls.js';
 import { outcomeShares, raiseEV } from '../equity.js';
 import { rangeSummary, toggleClass } from '../ranges.js';
 import { parseReplay, validateSituation } from '../replay.js';
@@ -77,6 +77,10 @@ describe('results', () => {
         'does not round chip amount %s to a multiple of five', (value, shown) => {
             expect(formatChips(value)).toBe(shown);
         });
+    it('includes the call exactly once when pricing a pot', () => {
+        expect(callPrice(100, 20)).toEqual({after: 120, threshold: 1 / 6});
+        expect(callPrice(0, 0)).toEqual({after: 0, threshold: 0});
+    });
     it('distinguishes a three-way tie from a win', () => {
         expect(outcomeShares({equity: 1/3, outcomes: {win: 0, tie: 100, loss: 0}})).toEqual([0,1,0]);
     });

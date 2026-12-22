@@ -74,3 +74,8 @@ export function gridNavigation(root, buttons) {
     sync();
     return sync;
 }
+
+export function callPrice(pot, cost) {
+    const after = pot + cost;
+    return { after, threshold: after === 0 ? 0 : cost / after };
+}

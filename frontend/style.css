@@ -2065,3 +2065,13 @@ body:has(.modal-overlay.show) { overflow: hidden; }
 @media(min-width:761px) and (max-width:920px) {
   .inputs-grid label:has(#positionSelect), .inputs-grid label:has(#numOpponentsInput), .range-field { grid-column: 1/-1; }
 }
+
+.pot-preview {
+  grid-column: 1/-1;
+  margin: -5px 0 0;
+  font-size: 12px;
+  color: #455631;
+  line-height: 1.65;
+  font-variant-numeric: tabular-nums;
+}
+.pot-preview:empty { display: none; }

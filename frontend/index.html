@@ -93,12 +93,13 @@
                     <div class="inputs-grid">
                         <label class="field-label">
                             <span data-i18n="fields.pot">底池大小</span>
-                            <input type="number" id="potInput" required max="1000000000" min="0" step="0.01" value="100" data-i18n-placeholder="placeholders.pot">
+                            <input type="number" id="potInput" aria-describedby="potPreview" required max="1000000000" min="0" step="0.01" value="100" data-i18n-placeholder="placeholders.pot">
                         </label>
                         <label class="field-label">
                             <span data-i18n="fields.toCall">需要跟注</span>
-                            <input type="number" id="toCallInput" required max="1000000000" min="0" step="0.01" value="10" data-i18n-placeholder="placeholders.toCall">
+                            <input type="number" id="toCallInput" aria-describedby="potPreview" required max="1000000000" min="0" step="0.01" value="10" data-i18n-placeholder="placeholders.toCall">
                         </label>
+                        <p id="potPreview" class="pot-preview"></p>
                         <label class="field-label">
                             <span data-i18n="fields.heroStack">你的筹码</span>
                             <input type="number" id="heroStackInput" required max="1000000000" min="0" step="0.01" value="500" data-i18n-placeholder="placeholders.heroStack">

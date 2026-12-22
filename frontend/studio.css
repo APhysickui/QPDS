@@ -224,3 +224,9 @@
   .runout-grid button { font-size: 10px; }
   .overview-actions { grid-template-columns: repeat(3,1fr); }
 }
+
+.candidate-table .risked {
+  display: block;
+  font-size: 11px;
+  color: var(--soft);
+}

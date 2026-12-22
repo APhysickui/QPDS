@@ -1,7 +1,7 @@
 import { translations } from './translations.js';
 import { initWorkbench } from './workbench.js';
 import { initDesign } from './design.js';
-import { byId as $, cardLabel, copy, formatChips, gridNavigation, readStorage, writeStorage } from './controls.js';
+import { byId as $, callPrice, cardLabel, copy, formatChips, gridNavigation, readStorage, writeStorage } from './controls.js';
 import { describeEstimate, renderEquity, renderCandidates, initResultTabs } from './equity.js';
 
 let analysisRun = 0;
@@ -1165,7 +1165,25 @@ function renderAnalysisCards() {
     }
 }
 
+function showCallPrice() {
+    const preview = $('potPreview');
+    const pot = $('potInput').valueAsNumber, cost = $('toCallInput').valueAsNumber;
+    const stack = $('heroStackInput').valueAsNumber;
+    if (state.analysisBlocked || ![pot, cost, stack].every(value => Number.isFinite(value) && value >= 0)) {
+        preview.textContent = '';
+        return;
+    }
+    const {after, threshold} = callPrice(pot, cost);
+    const amount = formatChips(after);
+    const price = formatPercent(threshold, 2);
+    if (cost > stack) preview.textContent = t('studio.call');
+    else if (cost === 0) preview.textContent = copy('无需跟注，可过牌。', 'No chips to call. Checking is free.');
+    else preview.textContent = copy(
+        `底池含对手本次下注。跟注后共 ${amount}，盈亏平衡权益 ${price}。`,
+        `Include the current bet in the pot. After calling: ${amount} chips · Break-even: ${price}.`);
+}
 function refreshSummary() {
+    showCallPrice();
     const summaryLabels = translations[state.language].summary.items;
     const summaryData = [
         { key: 'pot', value: formatChips(getNumericValue('potInput')) },
@@ -1216,6 +1234,12 @@ function translateAction(action) {
     const key = action.toLowerCase();
     return actionLabels[state.language][key] || action.toUpperCase();
 }
+function candidateAction(action) {
+    if (action === 'raise' && state.street !== 'PREFLOP' && !getNumericValue('toCallInput') && !getNumericValue('heroBetInput')) {
+        return translateAction('bet');
+    }
+    return translateAction(action);
+}
 function renderStrategySummary(data) {
     const distribution = data.action_distribution || {};
     const modelValue = document.getElementById('strategyModelValue');
@@ -1230,7 +1254,7 @@ function renderStrategySummary(data) {
         const row = document.createElement('div');
         row.className = 'strategy-action-row';
         const label = document.createElement('span');
-        label.textContent = translateAction(action);
+        label.textContent = candidateAction(action);
         const track = document.createElement('div');
         track.className = 'strategy-action-track';
         const fill = document.createElement('div');
@@ -1243,7 +1267,7 @@ function renderStrategySummary(data) {
         strategyDistribution.appendChild(row);
     });
     breakEvenValue.textContent = typeof data.break_even_equity === 'number'
-        ? formatPercent(data.break_even_equity, 1)
+        ? formatPercent(data.break_even_equity, 2)
         : '-';
     strategyAssumptions.innerHTML = '';
     const assumptions = (data.assumptions || t('result.assumptionItems')).map(value => state.language === 'zh' ? (assumptionTranslations[value] || value) : value);
@@ -1262,12 +1286,12 @@ function showRecommendation(data) {
     $('resultLabel').textContent = t('result.action');
     analysisStrategyBtn.disabled = false;
     analysisOpponentBtn.disabled = !data.opponent_profile;
-    const actionText = translateAction(data.action);
-    if (data.amount && data.action && ['raise', 'all_in'].includes(data.action.toLowerCase()) && Number(data.amount) > 0) {
-        actionValue.textContent = `${actionText}${data.raise_to != null ? (state.language === 'zh' ? '至 ' : ' to ') + formatChips(data.raise_to) : ` ${formatChips(data.amount)}`}`;
-    }
-    else {
-        actionValue.textContent = actionText;
+    const actionText = candidateAction(data.action);
+    actionValue.textContent = actionText;
+    if (data.amount > 0 && ['raise', 'all_in'].includes(data.action)) {
+        const opening = data.action === 'raise' && actionText === translateAction('bet');
+        const join = data.raise_to != null && !opening ? copy('至 ', ' to ') : ' ';
+        actionValue.textContent = actionText + join + formatChips(data.raise_to ?? data.amount);
     }
     if (typeof data.confidence === 'number') {
         confidenceValue.textContent = `${(data.confidence * 100).toFixed(1)}%`;
@@ -1283,13 +1307,13 @@ function showRecommendation(data) {
     }
     resultBanner.style.display = 'grid';
     if (data.explanation) {
-        if (state.language === 'zh' && typeof data.break_even_equity === 'number') {
-            const equity = data.all_factors?.equity;
-            explanationBox.textContent = `在当前范围假设下建议${actionText}。手牌权益 ${formatPercent(equity, 1)}，盈亏平衡权益 ${formatPercent(data.break_even_equity, 1)}。`;
-        }
-        else {
-            explanationBox.textContent = data.explanation;
-        }
+        const equity = formatPercent(data.all_factors?.equity, 2);
+        const cost = formatChips(data.amount);
+        const summary = copy(`建议${actionValue.textContent}，新增投入 ${cost}，权益 ${equity}。`,
+            `${actionValue.textContent} · Invest ${cost} now · Equity ${equity}. `);
+        const price = formatPercent(data.break_even_equity, 2);
+        const threshold = data.break_even_equity ? copy(`跟注门槛 ${price}。`, `Call threshold ${price}.`) : '';
+        explanationBox.textContent = summary + threshold;
         explanationBox.style.display = 'block';
     }
     else {
@@ -1298,7 +1322,7 @@ function showRecommendation(data) {
     displayFactors(data.all_factors || data.factors_used);
     renderStrategySummary(data);
     renderEquity(data.equity_stats, state.street, data.break_even_equity);
-    renderCandidates(data, gatherGameState(), translateAction);
+    renderCandidates(data, gatherGameState(), candidateAction);
     renderOpponentInsights(data.opponent_profile, data.all_factors);
     refreshSummary();
 }

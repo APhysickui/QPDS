@@ -156,7 +156,9 @@ function sensitivity(data, payload, translateAction) {
     const choice = node('select');
     choice.setAttribute('aria-label', copy('试算的加注金额', 'Raise size to explore'));
     for (const [i, candidate] of raises.entries()) {
-        const label = translateAction(candidate.action) + copy('至 ', ' to ') + formatChips(candidate.raise_to);
+        const action = translateAction(candidate.action);
+        const opening = action === translateAction('bet');
+        const label = action + (opening ? ' ' : copy('至 ', ' to ')) + formatChips(candidate.raise_to);
         choice.append(new Option(label, String(i), false, candidate.amount === data.amount));
     }
     const slider = text => {
@@ -177,9 +179,15 @@ function sensitivity(data, payload, translateAction) {
     const output = node('output', 'scenario-result');
     const reset = node('button', '', copy('还原假设', 'Reset assumptions'));
     reset.type = 'button';
+    // Keep the server's full precision for sliders that have not been
+    // changed. The range control itself rounds to a tenth of a point.
+    function probability(slider, original) {
+        return slider.input.value === slider.initial ? original : Number(slider.input.value) / 100;
+    }
     const update = () => {
         const c = raises[choice.selectedIndex];
-        const fold = Number(folds.input.value) / 100, equity = Number(share.input.value) / 100;
+        const fold = probability(folds, c.fold_probability);
+        const equity = probability(share, c.called_equity);
         folds.display.textContent = percent(fold);
         share.display.textContent = percent(equity);
         const ev = raiseEV(payload.pot_size, c.effective_investment, c.opponent_call, fold, equity);
@@ -189,6 +197,8 @@ function sensitivity(data, payload, translateAction) {
         const c = raises[choice.selectedIndex];
         folds.input.value = c.fold_probability * 100;
         share.input.value = c.called_equity * 100;
+        folds.initial = folds.input.value;
+        share.initial = share.input.value;
         update();
         output.textContent = copy('原始 EV ', 'Original EV ') + c.expected_value.toFixed(2);
     }
@@ -224,7 +234,12 @@ export function renderCandidates(data, payload, translateAction) {
         const action = node('th', '', name);
         action.scope = 'row';
         row.append(action);
-        row.insertCell().textContent = formatChips(c.amount);
+        const amount = row.insertCell();
+        amount.textContent = formatChips(c.amount);
+        if (c.effective_investment < c.amount) {
+            const risked = formatChips(c.effective_investment);
+            amount.append(node('small', 'risked', copy(`有效 ${risked}`, `${risked} at risk`)));
+        }
         row.insertCell().textContent = c.expected_value.toFixed(2);
     }
     $('strategySnapshot').append(table);
