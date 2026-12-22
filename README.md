@@ -6,9 +6,19 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-2ea44f.svg)](https://aphysickui.github.io/QPDS/)
 
-QPDS applies quantitative-investing principles to Texas Hold'em decisions. It organizes hole cards, community cards, pot size, and stacks, then uses a multi-factor model to produce data-driven action suggestions and explanations. The frontend provides a bilingual interactive interface, while the Flask backend separates core algorithms into reusable, testable modules.
+QPDS is a bilingual Texas Hold’em review studio. Reconstruct a hand, specify what your opponent can hold, then compare the estimated value of each action and explore how the next card changes your equity.
+
+[Open the studio](https://aphysickui.github.io/QPDS/) · [Model and API](docs/review-and-replay.md) · [Performance and verification](docs/engineering-review.md)
+
+**Try the featured hand.** Click A♠ K♠ to analyze Q♠ J♠ 2♥ against `QQ,JJ,AQ,KQ`. An exact count of 23,760 showdowns gives **49.27% pot equity**. Select **Turn equity** and compare T♠ with another ten. The probability of receiving the card and the equity you would have afterwards appear separately.
+
+![QPDS showing exact equity, the 13-rank turn map and the selected ten of spades](docs/images/equity-en.webp)
 
 ## Highlights
+
+- **Showdown analysis** separates wins, ties, losses and pot share. Automatic mode enumerates small heads-up spots and uses reproducible Monte Carlo for larger cases.
+- **Range comparison** counts legal combinations as you enter cards. An optional heads-up continuing range models which hands call a raise. Try different fold rates and called equities without changing the original recommendation.
+- **Private replay** extracts your DPoker v1 decisions locally. Only the selected situation is sent for analysis. Raw files and private notes stay in this browser.
 
 - **Interactive browser UI:** select cards, adjust the pot, stacks, and risk preference, and review a live input summary.
 - **Approximate strategy engine:** combines equity, pot odds, SPR, draw probabilities, and position to produce action weights, break-even equity, and recommendation stability.
@@ -30,7 +40,7 @@ QPDS/
 │   ├── app.js / workbench.js # Game interaction, review, and practice
 │   ├── translations.js       # Bilingual strings
 │   ├── package.json          # Vite build and tests
-│   └── tests/                # Static frontend contract tests
+│   └── tests/                # Range, replay, EV and interface tests
 ├── docs/                     # Requirements, design, and notes
 ├── tests/                    # pytest unit tests
 ├── run.py                    # Quick-start launcher
@@ -69,11 +79,11 @@ python3 run.py
 
 The script:
 
-1. Detects or creates `venv/`; an invalid old environment is backed up as `venv.broken-<timestamp>`.
-2. Installs `requirements.txt` only when runtime dependencies are missing.
+1. Reuses a working `.venv/` or manages `venv/`. A broken `venv/` is backed up before replacement.
+2. Installs `requirements-minimal.txt` only when runtime dependencies are missing.
 3. Starts the backend API at http://localhost:8080 by default.
 
-Open `http://localhost:8080` in your browser. Keep the launcher terminal open and stop it with `Ctrl+C`. If the page cannot reach the backend, open **⚙️ API configuration** at the top right and enter `http://localhost:8080`.
+Open `http://localhost:8080` in your browser. Keep the launcher terminal open and stop it with `Ctrl+C`. If the page cannot reach the backend, open **Connection** at the top right and enter `http://localhost:8080`.
 
 #### Manual setup
 
@@ -81,18 +91,18 @@ Open `http://localhost:8080` in your browser. Keep the launcher terminal open an
 python3 -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 python -m pip install -r requirements.txt
-python -m backend.api.app         # Start the backend on port 8080 by default
+python -m backend.api         # Start the backend on port 8080 by default
 ```
 
-The frontend is also served at `http://localhost:8080`. If needed, point **⚙️ API configuration** to the same URL.
+The frontend is also served at `http://localhost:8080`. If needed, point **Connection** to the same URL.
 
-> Core runtime dependencies are Flask, flask-cors, and NumPy. The launcher backs up broken environments before rebuilding them rather than deleting them.
+> Python 3.12 or 3.14 is recommended for new installs. The web runtime uses Flask and Flask-CORS. The full `requirements.txt` includes development tools and NumPy for `Factors.to_vector()`. You can also use `python -m pip install .` and start the packaged UI with `qpds`.
 
 ## Deploy online
 
 - Try the frontend at https://aphysickui.github.io/QPDS/.
 - The recommended combination is GitHub Pages for static frontend files and Render for the Flask API.
-- Use the top-right **⚙️ API** button to enter the HTTPS URL provided by Render; it is saved locally in your browser.
+- Use the top-right **Connection** button to enter the HTTPS URL provided by Render; it is saved locally in your browser.
 - Full deployment steps and notes are in [docs/deployment/github-pages-render.md](docs/deployment/github-pages-render.md).
 
 ## First-time walkthrough
@@ -118,7 +128,7 @@ The frontend is also served at `http://localhost:8080`. If needed, point **⚙�
 - **Action weights:** relative weights within the current approximate model.
 - **Recommendation stability:** a heuristic score describing whether the main suggestion survives small input changes; it is not a statistical confidence level.
 - **Estimated EV:** an estimate under the current range, fold-rate, and bet-sizing assumptions.
-- **Break-even equity:** the minimum equity threshold for continuing to invest chips.
+- **Break-even equity:** the call amount divided by the pot after calling, before rake and future betting.
 - **Key factors:** equity, pot odds, and other inputs affecting the decision.
 - **Opponent profile:** aggression, betting pressure, psychological pressure, and suggested adjustments for interpreting the opponent's strategy.
 
@@ -197,7 +207,7 @@ There is no complete “optimal strategy table” that can be applied directly t
 - **Heads-up no-limit Hold'em (HUNL):** DeepStack and Libratus reached superhuman performance using methods such as continual re-solving, abstraction, and subgame solving. These are strong approximate strategies, not exact Nash solutions of the complete game tree.
 - **Six-player no-limit Hold'em:** Pluribus reached superhuman performance, but exploitability is harder to define and compute in multiplayer non-zero-sum games. The full game has not been solved.
 
-QPDS currently returns `strategy_mode=heuristic_equilibrium_approximation`. It combines Monte Carlo equity, multi-factor thresholds, and action-size abstraction into mixed frequencies. **It does not run a CFR/subgame solver and does not claim to output GTO.** `confidence_kind=heuristic_stability` describes only suggestion stability. The equity endpoint separately returns Monte Carlo standard error and an approximate 95% interval.
+QPDS currently returns `strategy_mode=heuristic_equilibrium_approximation`. It converts the best risk-adjusted EV of each action into relative weights. The showdown equity can be exact while the action model remains heuristic. **It does not run a CFR/subgame solver and does not claim to output GTO.** `confidence_kind=heuristic_stability` describes only suggestion stability. The equity endpoint separately returns Monte Carlo standard error and an approximate 95% interval.
 
 Research references:
 
@@ -220,7 +230,7 @@ Research references:
 ### Backend
 
 - `POST /api/get_recommendation`: analyzes a situation and returns an action, amount, estimated value, and explanation.
-- `POST /api/get_equity`: Monte Carlo equity against supplied cards and opponent ranges, including iterations, standard error, and an approximate 95% interval.
+- `POST /api/get_equity` returns showdown outcomes, pot share, method, case count and conditional next-card equities. Monte Carlo results include a standard error and an approximate 95% interval.
 - `GET /health`: service health check.
 - Responses include factor details and the opponent profile for the UI or other integrations.
 - Recommendation responses expose `action_distribution`, `break_even_equity`, `strategy_mode`, `confidence_kind`, and `assumptions`.
@@ -233,7 +243,7 @@ Research references:
 | `pot_odds` | Minimum equity needed to call | 0–1 | Expected-value calculations |
 | `hand_strength` | Current hand-strength score | 0–1 | Showdown value |
 | `stack_to_pot_ratio` | Effective stack relative to the pot | 0–∞ | Stack-management guidance |
-| `fold_equity` | Estimated probability the opponent folds | 0–1 | Bluff decisions |
+| `fold_equity` | Estimated probability all opponents fold | 0–1 | Bluff decisions |
 | `pot_commitment` | Degree of commitment to the pot | 0–1 | Risk assessment |
 | `position_factor` | Positional advantage | 0–1 | Strategy adjustments |
 | `opponent_aggression` | Opponent aggression index | 0–1 | Attacking tendencies and continuation bets |
@@ -246,22 +256,20 @@ Research references:
 
 ## Tests
 
-Run the full suite:
+Use an activated Python environment and Node.js 24 for frontend development.
 
 ```bash
-source venv/bin/activate
-pytest
+python -m pip install -r requirements.txt playwright
+python -m pytest tests -q
+npm --prefix frontend ci --ignore-scripts
+npm --prefix frontend run lint
+npm --prefix frontend test -- --run
+npm --prefix frontend run build
+python -m playwright install chromium
+python -m scripts.browser_analysis_test --built
 ```
 
-Run selected checks:
-
-```bash
-pytest tests/test_hand_evaluator.py  # Hand evaluator
-pytest -k "factor"                  # Factor-related tests
-pytest -v                          # Verbose output
-```
-
-Coverage includes hand/draw recognition, equity and multi-player ties, cache isolation, factor calculations, strategy output, and API input validation. Frontend contracts cover multi-player parameters, zero-value display, uncertainty information, and dialog semantics; these are not full browser end-to-end tests.
+The browser script starts its own loopback service. It exercises the Pages subpath, privacy checks, equity math, live action comparisons, keyboard controls and five viewport widths. Run `python -m scripts.verify_ranking --exhaustive --samples 125000` for a separate best-five comparison. See [measurement details](docs/engineering-review.md).
 
 ## Troubleshooting
 
@@ -278,9 +286,9 @@ venv-new/bin/python -m pip install -r requirements.txt
 
 Check:
 
-- The backend is running. `http://localhost:8080/health` should return `{"status": "healthy", "service": "QPDS API"}`.
+- The backend is running. `http://localhost:8080/health` should return `status: healthy` and the current `revision`.
 - The browser console for CORS or network errors.
-- The top-right **⚙️ API** configuration. Use `http://localhost:8080` locally or the deployed Render HTTPS URL.
+- The top-right **Connection** configuration. Use `http://localhost:8080` locally or the deployed Render HTTPS URL.
 
 **The interface looks wrong or translations are missing**
 
@@ -300,9 +308,10 @@ Start with intuitive slider values: aggression 0 means extremely passive, while 
 - [x] Opponent modeling with sliders, behavioral profiles, and psychological factors.
 - [x] Responsive mobile input, multi-player equity estimates, and transparent approximation fields.
 
-### Planned
+- [x] On-device DPoker v1 review, up to 20 local situations and five practice examples.
+- [x] Exact heads-up enumeration, conditional next-card maps and continuing-range analysis.
 
-- [ ] **Hand-history analysis:** parse historical hands for playback and review.
+### Planned
 - [ ] **Advanced opponent modeling:** combine multiple hands and fit ranges automatically.
 - [ ] **Persistence:** store hand records and statistics.
 - [ ] **Backtesting:** evaluate strategies and suggest improvements.
@@ -320,7 +329,7 @@ MIT; see [LICENSE](LICENSE).
 
 ## Acknowledgements
 
-- Hand evaluation is based on Cactus Kev's evaluator.
+- The rank evaluator uses suit masks and direct best-five comparisons. See [design references](docs/engineering-review.md).
 - Monte Carlo simulation draws on PokerStove's design.
 - The quantitative framework draws on modern portfolio theory.
 
@@ -334,6 +343,6 @@ Open a GitHub issue with questions or suggestions, or visit my blog: https://aku
 
 Import DPoker hand-history JSON in the review/practice workspace, select one of your decision points, and inspect the hole cards, community cards, pot, and legal betting limits at that moment. Unrevealed opponent cards and later community cards are excluded from the calculation. Situations involving side pots currently provide equity analysis only.
 
-The workspace includes a 13×13 range editor, up to 20 locally saved situations, and practice examples for pre-flop, combination draws, and four-of-a-kind boards. Results include an EV comparison by amount; the recommended action, weights, and sizing use the same candidate results.
+The 13×13 editor supports ranges like `TT+,ATs+,A2s-A5s,AdKh`. Up to 20 situations can be saved locally. Five examples cover preflop pairs, a combo draw, board quads, a turn continuing range and a three-way tie. Action values, weights and sizing use the same candidates.
 
 Frontend code is split into JS/CSS modules. Open it through `http://localhost:8080` or Vite rather than directly with `file://`. See [docs/review-and-replay.md](docs/review-and-replay.md) for input definitions, model limits, and record formats.

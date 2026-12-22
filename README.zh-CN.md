@@ -7,11 +7,20 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Live Demo](https://img.shields.io/badge/demo-GitHub%20Pages-2ea44f.svg)](https://aphysickui.github.io/QPDS/)
 
-QPDS 将量化投资的理性思维引入德州扑克决策制定。系统实时整理底牌、公共牌、底池与筹码信息，基于多因子模型计算关键指标，为玩家提供数据驱动的行动建议和详细解释。前端提供直观的双语交互界面，后端采用 Flask 架构，核心算法模块化设计，便于扩展与复用。
+QPDS 是一款中英文德州扑克复盘工具。还原牌局，设定对手可能持有的牌，比较每个动作的估算收益，再看不同转牌或河牌如何改变你的权益。
+
+[在线试用](https://aphysickui.github.io/QPDS/) · [快速启动](QUICKSTART.md) · [工程审阅与性能数据](docs/engineering-review.md) · [模型与 API](docs/review-and-replay.md)
+
+**试算一手牌。** 点击首页的 A♠ K♠，翻牌为 Q♠ J♠ 2♥，对手范围为 `QQ,JJ,AQ,KQ`。系统枚举 23,760 种摊牌，计入平分后权益为 **49.27%**。切到「转牌权益图」，对比 T♠ 和另一张 T 的出现概率，以及发出这张牌后你能分到多少底池。
+
+![QPDS 显示精确权益、转牌权益图与选中的黑桃十](docs/images/equity-zh.webp)
 
 ## 🎯 项目亮点
+- **权益分析**分别统计独赢、平分、落败和期望底池份额。自动模式优先枚举规模可控的单挑局面，其他情况使用可复现的蒙特卡罗模拟。
+- **范围对比**实时计算可用组合。单挑时可单独填写加注后的跟注范围，调整弃牌率和被跟注时的权益，原始建议保留供对照。
+- **本地复盘**在浏览器读取 DPoker v1 手牌文件，只在点击分析时发送选中的局面。原文件和私人备注保留在本机。
 - **直观交互界面**：浏览器内直接操作，选择牌面、调整底池筹码与风险偏好，实时查看输入摘要
-- **策略近似引擎**：整合胜率、底池赔率、SPR、听牌概率与位置等指标，输出动作权重、盈亏平衡权益和建议稳定性
+- **策略近似引擎**：整合权益、底池赔率、SPR、听牌概率与位置等指标，输出动作权重、盈亏平衡权益和建议稳定性
 - **完整双语支持**：界面、提示与错误信息支持中英文无缝切换
 - **模块化架构**：`backend/core` 分离评估器、因子计算、决策引擎等组件，支持独立调用和测试
 - **对手建模面板**：滑块与输入快速刻画对手激进度、诈唬率、下注尺度，结果面板实时呈现画像与建议
@@ -29,7 +38,7 @@ QPDS/
 │   ├── app.js / workbench.js # 牌局交互、复盘与练习
 │   ├── translations.js      # 双语词条
 │   ├── package.json         # Vite 构建与测试配置
-│   └── tests/               # 静态前端契约测试
+│   └── tests/               # 范围、复盘、EV 与界面测试
 ├── docs/                    # 需求、设计与笔记
 ├── tests/                   # pytest 单元测试
 ├── run.py                   # 快速启动脚本
@@ -51,7 +60,7 @@ cd QPDS
 
 **选项2：直接下载**
 ```bash
-git clone https://github.com/原作者用户名/QPDS.git
+git clone https://github.com/APhysickui/QPDS.git
 cd QPDS
 ```
 
@@ -63,27 +72,27 @@ python3 run.py
 ```
 
 脚本将自动完成：
-1. 检测并创建虚拟环境 `venv/`；失效的旧环境会先备份为 `venv.broken-时间戳`
-2. 仅在运行依赖缺失时安装 `requirements.txt`
+1. 优先复用可用的 `.venv/`，否则管理 `venv/`，失效的 `venv/` 会先备份
+2. 仅在运行依赖缺失时安装 `requirements-minimal.txt`
 3. 启动后端 API 服务（默认监听 http://localhost:8080）
 
-启动完成后，用浏览器访问 `http://localhost:8080` 即可开始使用。保持脚本运行窗口打开，按 `Ctrl+C` 可随时停止服务。若页面提示「无法连接后端服务」，点击右上角 `⚙️ API配置` 并填写 `http://localhost:8080` 即可恢复。
+启动完成后，用浏览器访问 `http://localhost:8080` 即可开始使用。保持脚本运行窗口打开，按 `Ctrl+C` 可随时停止服务。若页面提示「无法连接后端服务」，点击右上角 `连接设置` 并填写 `http://localhost:8080` 即可恢复。
 
 ### 方式二：手动操作
 ```bash
 python3 -m venv venv
 source venv/bin/activate          # Windows: venv\Scripts\activate
 python -m pip install -r requirements.txt
-python -m backend.api.app         # 启动后端（默认端口 8080）
+python -m backend.api         # 启动后端（默认端口 8080）
 ```
-前端同样通过访问 `http://localhost:8080` 访问，如遇连接提示可通过 `⚙️ API配置` 指向 `http://localhost:8080`。
+前端同样通过访问 `http://localhost:8080` 访问，如遇连接提示可通过 `连接设置` 指向 `http://localhost:8080`。
 
-> 兼容性提示：`requirements.txt` 的核心运行依赖为 Flask、flask-cors 与 NumPy。启动脚本不会删除损坏的环境，而会保留备份后重建。
+> 新环境建议使用 Python 3.12 或 3.14。网页运行依赖 Flask 和 Flask-CORS。`requirements.txt` 另含开发工具和导出因子向量需要的 NumPy。也可以执行 `python -m pip install .`，然后用 `qpds` 命令启动。
 
 ## ☁️ 部署上线
 - 可以线上尝试下这个系统：https://aphysickui.github.io/QPDS/
 - 推荐使用 GitHub Pages + Render 组合：前端静态文件部署到 GitHub Pages，后端 Flask API 托管在 Render。
-- 页面右上角新增 `⚙️ API` 按钮，可在浏览器内填写 Render 提供的 HTTPS 地址，并保存在本地浏览器。
+- 页面右上角新增 `连接设置` 按钮，可在浏览器内填写 Render 提供的 HTTPS 地址，并保存在本地浏览器。
 - 完整上线步骤与注意事项见 `docs/deployment/github-pages-render.md`。
 
 ## 🚀 新手快速入门
@@ -99,7 +108,7 @@ python -m backend.api.app         # 启动后端（默认端口 8080）
    - 选择你的位置（如果不确定，先选择按钮位BTN）
 4. **对手画像**：在“对手建模”面板调整激进度、紧凶度、最近下注比例，并可记录最新动作/备注
 5. **获取建议**：点击“获取决策建议”按钮，系统会给出推荐行动与对手画像说明
-6. **查看手册**：点击右上角“🃏 游戏手册”了解详细规则和策略
+6. **查看手册**：点击右上角“游戏手册”了解详细规则和策略
 
 ### 新手建议的第一次设置
 - **底牌**：选择一对A（AA）或A-K等强牌
@@ -114,8 +123,8 @@ python -m backend.api.app         # 启动后端（默认端口 8080）
 - **动作权重**：在当前近似模型下各动作的相对权重
 - **建议稳定性**：因素轻微变化时主建议保持不变的启发式评分，不是统计置信度
 - **估算 EV**：基于当前范围、弃牌率和下注尺度假设的估算值
-- **盈亏平衡权益**：继续投入至少需要达到的权益阈值
-- **关键因子**：影响决策的重要数据（胜率、底池赔率等）
+- **盈亏平衡权益**：忽略抽水与后续下注时，跟注额除以跟注后的总底池
+- **关键因子**：影响决策的重要数据（权益、底池赔率等）
 - **对手画像**：激进度、下注压力、心理压强等指标及操作建议，帮助理解对手策略
 
 ## 🃏 德州扑克游戏规则
@@ -145,7 +154,7 @@ python -m backend.api.app         # 启动后端（默认端口 8080）
 | 高牌 | 无以上牌型 | A♠ K♦ Q♥ 8♣ 5♠ |
 
 ### 关键概念
-- **底池赔率（Pot Odds）**：当前跟注所需筹码与底池大小的比例
+- **底池赔率（Pot Odds）**：计算跟注门槛时，分母是包含当前下注和本次跟注的总底池
 - **隐含赔率（Implied Odds）**：考虑后续可能赢得筹码的赔率
 - **位置（Position）**：相对于庄家位置，后位置有信息优势
 - **筹码-底池比（SPR）**：有效筹码除以底池大小
@@ -187,7 +196,7 @@ python -m backend.api.app         # 启动后端（默认端口 8080）
 - **单挑无限注德州扑克（HUNL）**：DeepStack 与 Libratus 达到超人水平，使用持续重求解、抽象和子博弈求解等方法；它们是强大的近似策略，不是完整博弈树的精确 Nash 解。
 - **六人无限注德州扑克**：Pluribus 达到超人水平，但多人非零和博弈更难定义和计算可利用度，也没有被完整求解。
 
-QPDS 当前返回的 `strategy_mode` 是 `heuristic_equilibrium_approximation`。它用蒙特卡罗权益、多因子阈值与动作尺度抽象构造混合频率，**不运行 CFR/子博弈求解器，也不能声称输出 GTO**。`confidence_kind=heuristic_stability` 只描述建议稳定性；权益接口另行返回蒙特卡罗标准误与近似 95% 区间。
+QPDS 当前返回的 `strategy_mode` 是 `heuristic_equilibrium_approximation`。系统按每种动作的最佳风险调整 EV 计算相对权重。即使摊牌权益通过穷举得到，动作建议仍是近似值。系统**不运行 CFR/子博弈求解器，也不能声称输出 GTO**。`confidence_kind=heuristic_stability` 只描述建议稳定性。权益接口另行返回蒙特卡罗标准误与近似 95% 区间。
 
 主要研究资料：
 
@@ -208,7 +217,7 @@ QPDS 当前返回的 `strategy_mode` 是 `heuristic_equilibrium_approximation`�
 
 ### 后端服务
 - `POST /api/get_recommendation`：基于当前局面分析，返回推荐行动、金额、期望值与详细解释
-- `POST /api/get_equity`：针对给定牌面与对手范围进行蒙特卡罗胜率模拟，并返回迭代数、标准误与近似 95% 区间
+- `POST /api/get_equity`：返回摊牌胜平负、底池权益、计算方式、样本量及下一张牌的条件权益。模拟结果另含标准误与近似 95% 区间
 - `GET /health`：服务健康状态检查
 - **完整因子详情**：响应包含所有关键因子明细与对手画像，便于前端展示或第三方系统集成
 - **策略透明字段**：建议响应包含 `action_distribution`、`break_even_equity`、`strategy_mode`、`confidence_kind` 与 `assumptions`
@@ -216,11 +225,11 @@ QPDS 当前返回的 `strategy_mode` 是 `heuristic_equilibrium_approximation`�
 ### 核心因子体系
 | 因子名称 | 含义说明 | 取值范围 | 用途 |
 | ---- | ---- | -------- | ---- |
-| `equity` | 对手范围下的胜率 | 0 ~ 1 | 基础牌力评估 |
-| `pot_odds` | 跟注所需最低胜率 | 0 ~ 1 | 数学期望计算 |
+| `equity` | 对手范围下的预期底池份额 | 0 ~ 1 | 基础牌力评估 |
+| `pot_odds` | 跟注所需最低权益 | 0 ~ 1 | 数学期望计算 |
 | `hand_strength` | 当前牌力强度评分 | 0 ~ 1 | 摊牌价值判断 |
 | `stack_to_pot_ratio` | 有效筹码与底池比例 | 0 ~ ∞ | 资金管理指导 |
-| `fold_equity` | 估计对手弃牌概率 | 0 ~ 1 | 诈唬决策依据 |
+| `fold_equity` | 估计全部对手弃牌的概率 | 0 ~ 1 | 诈唬决策依据 |
 | `pot_commitment` | 底池投入承诺度 | 0 ~ 1 | 风险控制评估 |
 | `position_factor` | 位置优势系数 | 0 ~ 1 | 策略调整参考 |
 | `opponent_aggression` | 对手激进指数 | 0 ~ 1 | 判断对手进攻倾向与持续下注频率 |
@@ -233,20 +242,20 @@ QPDS 当前返回的 `strategy_mode` 是 `heuristic_equilibrium_approximation`�
 
 ## 🧪 测试
 
-运行完整测试套件：
+在已激活的 Python 环境下运行。前端开发建议使用 Node.js 24。
+
 ```bash
-source venv/bin/activate
-pytest
+python -m pip install -r requirements.txt playwright
+python -m pytest tests -q
+npm --prefix frontend ci --ignore-scripts
+npm --prefix frontend run lint
+npm --prefix frontend test -- --run
+npm --prefix frontend run build
+python -m playwright install chromium
+python -m scripts.browser_analysis_test --built
 ```
 
-运行特定测试模块：
-```bash
-pytest tests/test_hand_evaluator.py  # 测试牌力评估器
-pytest -k "factor"                   # 运行所有因子相关测试
-pytest -v                           # 详细输出模式
-```
-
-测试覆盖牌型/听牌识别、权益与多人平分、缓存隔离、因子引擎、策略输出和 API 输入验证。前端测试锁定多人参数、零值展示、不确定性信息与对话框语义；它们不是完整的端到端浏览器测试。
+浏览器测试会启动临时本地服务，验证 Pages 子目录、复盘隐私、权益、EV、键盘和五种屏幕宽度。完整牌型核对可用 `python -m scripts.verify_ranking --exhaustive --samples 125000`。详见[工程审阅](docs/engineering-review.md)。
 
 ## 🛠️ 常见问题
 
@@ -259,9 +268,9 @@ venv-new/bin/python -m pip install -r requirements.txt
 
 **Q: 前端无法获取推荐结果**
 A: 请检查：
-- 后端服务是否正常启动（访问 http://localhost:8080/health 应返回 `{"status": "healthy", "service": "QPDS API"}`）
+- 后端服务是否正常启动（访问 http://localhost:8080/health 应返回 `status: healthy` 和当前 `revision`）
 - 浏览器控制台是否有跨域或网络错误
-- 页面右上角的 `⚙️ API` 配置是否指向正在运行的后端（本地为 `http://localhost:8080`，线上请填写 Render 的 HTTPS 地址）
+- 页面右上角的 `连接设置` 配置是否指向正在运行的后端（本地为 `http://localhost:8080`，线上请填写 Render 的 HTTPS 地址）
 
 **Q: 界面显示异常或翻译缺失**
 A: 刷新页面或清除浏览器缓存，确保 JavaScript 正常加载。
@@ -278,8 +287,10 @@ A: 可以先根据直觉拖动滑块，例如激进度 0 表示极度被动，10
 - [x] 对手建模（滑块调节 + 行为画像 + 心理因子）
 - [x] 移动端响应式输入、多人权益估算与策略近似透明字段
 
+- [x] DPoker v1 本地复盘、20 个本地局面和五个练习案例
+- [x] 单挑精确枚举、下一张牌权益图、跟注范围分析与 EV 试算
+
 ### 规划中功能 🚧
-- [ ] **手牌历史分析**：解析历史牌局数据，支持回放与复盘
 - [ ] **对手建模进阶版**：叠加多手牌历史、自动范围拟合
 - [ ] **数据持久化**：手牌记录存储与统计分析
 - [ ] **回测系统**：策略效果验证与优化建议
@@ -294,7 +305,7 @@ A: 可以先根据直觉拖动滑块，例如激进度 0 表示极度被动，10
 本项目基于 MIT 协议开源，详情参见 [LICENSE](LICENSE)。
 
 ## 🙏 致谢
-- 扑克牌力评估算法基于 Cactus Kev's evaluator 实现
+- 牌力评估采用花色位掩码和点数查找表，详见[设计依据](docs/engineering-review.md)。
 - 蒙特卡罗模拟方法借鉴 PokerStove 设计思路
 - 量化分析框架参考现代投资组合理论
 
@@ -312,6 +323,6 @@ A: 可以先根据直觉拖动滑块，例如激进度 0 表示极度被动，10
 
 在「复盘与练习」中导入 DPoker 导出的手牌 JSON，选择自己的决策点，查看当时底牌、公共牌、底池和合法下注限制。对手未公开底牌及后续公共牌不会进入该决策的计算。涉及边池时暂只提供权益分析。
 
-新增 13×13 范围编辑器、最多 20 个本地保存局面，以及翻前、组合听牌和公共牌四条三类练习案例。建议结果提供逐金额 EV 对照表，推荐动作、权重与金额使用同一组候选结果。
+13×13 范围编辑器支持 `TT+,ATs+,A2s-A5s,AdKh` 等写法。浏览器最多保存 20 个局面。五个练习案例覆盖翻前对子、组合听牌、公共牌四条、跟注范围和多人平分。推荐动作、权重与金额使用同一组候选结果。
 
 前端现在拆分为 JS/CSS 模块，请通过 `http://localhost:8080` 或 Vite 访问，不再直接以 `file://` 打开 HTML。详细输入定义、模型边界和记录格式见 [复盘说明](docs/review-and-replay.md)。

@@ -1,178 +1,67 @@
-# QPDS 快速启动指南
+# QPDS 快速启动
 
-## 🚀 快速开始
+[在线试用](https://aphysickui.github.io/QPDS/) · [中文说明](README.zh-CN.md) · [English](README.md)
 
-### 前提条件
-- Python 3.8+
-- Git
+## 本地运行
 
----
-
-## 方法一：一键启动（推荐）
+建议使用 Python 3.12 或 3.14。日常使用无需安装 Node.js、NumPy 或 Docker。
 
 ```bash
-# 1. 克隆项目
-git clone https://github.com/yourusername/QPDS.git
+git clone https://github.com/APhysickui/QPDS.git
 cd QPDS
-
-# 2. 一键启动
 python3 run.py
 ```
 
-脚本会自动完成：
-- 创建虚拟环境 `venv/`
-- 安装所有依赖
-- 启动后端 API（http://localhost:8080）
+打开 [本地工作室](http://localhost:8080/)。Windows 可用 `py run.py`。启动脚本优先复用可用的 `.venv`，否则管理 `venv`，发现失效的 `venv` 时先备份。缺少运行依赖时会安装 `requirements-minimal.txt`。按 Ctrl+C 停止服务。
 
-**启动成功后**：用浏览器访问 `http://localhost:8080` 即可使用。
+端口被占用时可在 macOS 或 Linux 上运行 `PORT=8090 python3 run.py`，然后访问 `http://localhost:8090/`。Flask 默认仅监听本机。已保存自定义服务地址时，在右上角「连接设置」清空地址即可恢复默认值。
 
-> 按 `Ctrl+C` 停止服务
+## 一分钟复盘
 
----
+1. 点击首页的 A♠ K♠。系统自动载入翻牌 Q♠ J♠ 2♥ 和对手范围 `QQ,JJ,AQ,KQ`。
+2. 看「底池权益」。24 个合法组合共对应 23,760 种摊牌，计入平分后的权益是 49.27%。
+3. 点「转牌权益图」，选 T♠，再选任意一张未被阻断的红桃。比较出现概率和发出这张牌后的权益。
+4. 回到「动作比较」，打开「如果对手更常跟注？」，调整滑块。试算只影响该档金额的 EV。
+5. 在「面对加注的跟注范围」输入 `QQ,JJ` 再分析。只有 6 组继续，原始范围仍用于过牌或跟注。
 
-## 方法二：手动启动
+导入已结束的 DPoker v1 手牌时，浏览器只保留本人的决策快照。按「获取决策建议」或「仅计算权益」时，所选局面的必要参数会发往已配置的 API。原文件与备注不随分析请求上传。涉及边池时只支持摊牌权益。共享设备上请及时删除保存的局面。
 
-```bash
-# 1. 克隆项目
-git clone https://github.com/yourusername/QPDS.git
-cd QPDS
-
-# 2. 创建并激活虚拟环境
-python3 -m venv venv
-source venv/bin/activate          # Mac/Linux
-# venv\Scripts\activate           # Windows
-
-# 3. 安装依赖
-pip install -r requirements.txt
-
-# 4. 启动后端
-python -m backend.api.app
-```
-
-API 将在 http://localhost:8080 启动
-
-**打开前端**：在浏览器中访问 `http://localhost:8080`
-
----
-
-## ⚠️ 常见错误
-
-**错误：`ModuleNotFoundError: No module named 'flask'`**
-
-原因：没有激活虚拟环境就直接运行了 `python backend/api/app.py`
-
-解决方案（三选一）：
-```bash
-# 方案1：使用一键启动脚本（推荐）
-python3 run.py
-
-# 方案2：激活虚拟环境后运行
-source venv/bin/activate && python -m backend.api.app
-
-# 方案3：直接用 venv 的 Python
-./venv/bin/python -m backend.api.app
-```
-
----
-
-## 方法三：开发模式
+## 调用接口
 
 ```bash
-# 激活虚拟环境
-source venv/bin/activate
-
-# 运行测试
-pytest tests/
-
-# 代码格式化
-black backend/
-
-# 代码检查
-flake8 backend/
+curl -fsS http://127.0.0.1:8080/api/get_recommendation \
+  -H 'Content-Type: application/json' \
+  -d '{"hero_cards":["As","Ks"],"board":["Qs","Js","2h"],"street":"FLOP","pot_size":100,"to_call":20,"hero_stack":500,"villain_stack":500,"villain_range":"QQ,JJ,AQ,KQ","continuing_range":"QQ,JJ","method":"auto"}'
 ```
 
----
+`equity_stats` 对应完整范围，`continuing_stats` 对应加注后的跟注范围。`amount` 表示本次新增筹码，`raise_to` 包含本街已投入的金额。建议稳定性与模拟区间含义不同。详见[模型与 API](docs/review-and-replay.md)。
 
-## 🎮 API 使用示例
+## 手动安装与开发
 
-### 1. 计算手牌胜率
-
-```python
-import requests
-
-response = requests.post('http://localhost:8080/api/get_equity', json={
-    'hero_cards': ['As', 'Kh'],
-    'board': ['Qd', 'Jc', 'Ts'],
-    'villain_range': 'AA,KK,QQ,AKs',
-    'iterations': 10000
-})
-
-print(f"胜率: {response.json()['win_percentage']:.1f}%")
-```
-
-### 2. 获取决策建议
-
-```python
-response = requests.post('http://localhost:8080/api/get_recommendation', json={
-    'hero_cards': ['As', 'Kh'],
-    'board': ['Qd', 'Jc', 'Ts'],
-    'pot_size': 100,
-    'to_call': 20,
-    'hero_stack': 500,
-    'villain_stack': 450,
-    'position': 'BTN',
-    'street': 'FLOP',
-    'risk_preference': 5
-})
-
-data = response.json()
-print(f"建议动作: {data['action']}")
-print(f"解释: {data['explanation']}")
-```
-
----
-
-## 🔧 配置说明
-
-### 环境变量（可选）
 ```bash
-export PORT=8080        # 默认端口
-export DEBUG=false      # 调试模式
+python3 -m venv .venv
+source .venv/bin/activate           # Windows PowerShell 用 .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pytest tests -q
+python -m backend.api
 ```
 
-### 风险偏好设置
-| 值 | 风格 | 说明 |
-|----|------|------|
-| 0 | 极度保守 | 只在极高胜率时行动 |
-| 5 | 中性 | 不额外偏向保守或激进；仍是启发式策略近似 |
-| 10 | 极度激进 | 频繁诈唬和激进打法 |
+前端开发使用 Node.js 24。另开终端，在仓库根目录运行以下命令。Vite 将 `/api` 和 `/health` 转发到本机端口 8080。可用 `QPDS_PROXY_TARGET` 指定其他后端。
 
----
-
-## 🐛 常见问题
-
-### Q: 后端无法启动 / ModuleNotFoundError
-**A**: 使用一键启动脚本，它会自动处理环境：
 ```bash
-python3 run.py
+npm --prefix frontend ci --ignore-scripts
+npm --prefix frontend run lint
+npm --prefix frontend test -- --run
+npm --prefix frontend run build
+npm --prefix frontend run dev
 ```
 
-### Q: 前端无法连接后端
-**A**: 检查以下几点：
-1. 后端是否在运行：访问 http://localhost:8080/health
-2. 点击前端右上角 `⚙️ API配置`，确认地址为 `http://localhost:8080`
-3. 浏览器控制台是否有 CORS 错误
+在已激活的 Python 环境下，浏览器验收会自行启动临时服务。`--built` 使用构建后的 `frontend/dist` 和与 Pages 一致的 `/QPDS/` 路径。
 
----
+```bash
+python -m pip install playwright
+python -m playwright install chromium
+python -m scripts.browser_analysis_test --built
+```
 
-## 🤝 获取帮助
-
-- 📖 [完整文档](./docs/)
-- 🐛 [报告问题](https://github.com/yourusername/QPDS/issues)
-- 📧 联系作者：[https://akuiro24.xyz/](https://akuiro24.xyz/)
-
----
-
-**祝你在牌桌上好运！**
-
-*记住：QPDS 是教育工具，使用前请查看平台政策。*
+也可用 `docker compose up --build`，访问 `http://localhost:3000/` 或 `http://localhost:8080/`。结束后运行 `docker compose down`。完整检查与实测数据见[工程审阅](docs/engineering-review.md)。

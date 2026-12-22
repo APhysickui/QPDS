@@ -9,3 +9,9 @@ QPDS pairs a charcoal/acid-lime introduction with a paper-colored analysis works
 - Existing cards, parameters, language switching, modals, saved situations, range editor, API configuration and replay selectors remain functional.
 - Responsive QA covers 320/390/768/1440px; browser checks cover motion pause/resume, keyboard dialog dismissal and the real DPoker export/import flow.
 - Desktop/mobile screenshots are stored locally in the companion DPoker checkout’s `artifacts/design/` directory.
+
+## Equity studio
+
+The fanned A♠ K♠ cards open the matching combo-draw exercise. The contour graphic remains decorative. The dark result panel separates pot share, outcome counts, action values and conditional next-card equity. The next-card palette uses both a visible numeric readout and a description on each active card. The controls support arrow keys, Home, End and native button activation. A tab stop leads out of each grid.
+
+The [English](images/equity-en.webp) and [Chinese](images/equity-zh.webp) previews come from the built site using the same hand. To capture a new set, run `python -m scripts.browser_analysis_test --built --screenshots /tmp/qpds-previews` after the frontend build. The script captures 320, 390, 768, 1024 and 1440 pixel layouts and both language versions of the workspace.

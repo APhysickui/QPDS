@@ -1,65 +1,46 @@
-# 📋 GitHub上传步骤
+# 提交与发布 QPDS
 
-## 1. 创建GitHub仓库
+仓库已经配置 GitHub Actions。推送到 `main` 会触发线上更新。先在工作分支验证修改，并检查 `origin` 是否对应你有写权限的仓库。仅需试用时可直接打开 [QPDS](https://aphysickui.github.io/QPDS/)。
 
-1. 打开浏览器，访问 https://github.com/APhysickui
-2. 点击绿色的 **"New"** 按钮或访问 https://github.com/new
-3. 填写仓库信息：
-   - **Repository name**: `QPDS`
-   - **Description**: `Quantitative Poker Decision System - AI-powered poker analytics using quantitative investment strategies`
-   - **选择**: Public（公开）
-   - **不要勾选** "Initialize this repository with a README"（因为我们已经有了）
-4. 点击 **"Create repository"**
-
-## 2. 推送代码到GitHub
-
-创建仓库后，GitHub会显示一些命令。在终端中运行以下命令：
+## 工作分支
 
 ```bash
-# 添加远程仓库（用你看到的地址）
-git remote add origin https://github.com/APhysickui/QPDS.git
-
-# 推送代码
-git push -u origin main
+git status --short --branch
+git remote -v
+git fetch origin main
+git switch -c codex/your-change origin/main
 ```
 
-如果提示输入用户名和密码：
-- 用户名：APhysickui
-- 密码：使用你的GitHub Personal Access Token（不是GitHub密码）
+按[快速启动](QUICKSTART.md)安装开发环境后，运行以下检查。
 
-## 3. 创建Personal Access Token（如果需要）
+```bash
+python -m pytest tests -q
+npm --prefix frontend run lint
+npm --prefix frontend test -- --run
+npm --prefix frontend run build
+python -m scripts.browser_analysis_test --built
+git diff --check
+```
 
-如果你还没有Personal Access Token：
+检查要提交的文件。避免添加私人牌谱、本地笔记、虚拟环境、凭据或构建目录。使用 Git 凭据管理器或已登录的 GitHub CLI 认证。
 
-1. 访问 https://github.com/settings/tokens
-2. 点击 "Generate new token" -> "Generate new token (classic)"
-3. 给token起个名字（比如"QPDS"）
-4. 选择权限，至少勾选：
-   - `repo`（完整的仓库权限）
-5. 点击 "Generate token"
-6. **立即复制token**（它只显示一次！）
+```bash
+git add -p
+git diff --cached
+git commit -m "Describe the verified change"
+git push -u origin HEAD
+```
 
-## 4. 验证上传成功
+`git add -p` 不会自动选择新文件。需要提交的新文件请逐个用 `git add -- 文件路径` 添加。`codex/**` 分支和指向 `main` 的拉取请求都会触发 CI。
 
-上传完成后，访问 https://github.com/APhysickui/QPDS 查看你的项目！
+## 发布后核验
 
-## 5. 项目已经运行
+完成分支测试并合入 `main` 后，确认 [GitHub Actions](https://github.com/APhysickui/QPDS/actions) 中同一提交的 CI 和 Pages 工作流均成功。Pages 在发布前会核实 Render 已运行相同提交，并用合成牌例检查关键接口。
 
-- **后端API**: http://localhost:8080
-- **健康检查**: http://localhost:8080/health
-- **前端界面**: 在浏览器中打开 `frontend/index.html`
+```bash
+git fetch origin main
+python3 scripts/check_api.py https://qpds-backend.onrender.com --revision "$(git rev-parse origin/main)"
+python -m scripts.browser_analysis_test --url https://aphysickui.github.io/QPDS/
+```
 
-## 可选：添加项目标签
-
-在GitHub仓库页面，点击齿轮图标（Settings旁边），添加topics：
-- `poker`
-- `texas-holdem`
-- `quantitative-analysis`
-- `python`
-- `flask`
-- `ai`
-- `decision-system`
-
----
-
-**祝贺！你的QPDS项目即将上线！** 🎉
+部署到自己的仓库和 Render 服务时，请按[部署说明](docs/deployment/github-pages-render.md)调整地址。
