@@ -1,14 +1,15 @@
 import { translations } from './translations.js';
 import { initWorkbench } from './workbench.js';
-import { initDesign } from './design.js';
-import { byId as $, callPrice, cardLabel, copy, formatChips, gridNavigation, readStorage, writeStorage } from './controls.js';
+import { createPicker, handReady, initDesign, streetFor } from './design.js';
+import { byId as $, callPrice, copy, formatChips, printedCard, readStorage, writeStorage } from './controls.js';
 import { describeEstimate, renderEquity, renderCandidates, initResultTabs } from './equity.js';
 
 let analysisRun = 0;
 let activeRequest;
 let healthRequest;
 let workbench;
-let syncDeck;
+let picker;
+let returnView;
 const API_STORAGE_KEY = 'qpds.apiBaseUrl';
 
 function sanitizeApiUrl(url) {
@@ -48,10 +49,8 @@ function resolveApiUrl() {
 }
 
 let API_URL = resolveApiUrl();
-let deckGrid;
 let heroSlots;
 let boardSlots;
-let streetOptions;
 let positionSelect;
 let riskSlider;
 let riskValue;
@@ -93,8 +92,6 @@ let analysisSummaryBtn;
 let analysisStrategyBtn;
 let analysisOpponentBtn;
 let opponentModal;
-let opponentModalBtn;
-let opponentInlineBtn;
 let opponentModalClose;
 let opponentModalCancel;
 let opponentModalSave;
@@ -152,13 +149,7 @@ const actionLabels = {
         all_in: '全下', allin: '全下', 'all-in': '全下', bet: '下注'
     }
 };
-const suits = [
-    { key: 'spades', symbol: '♠', code: 's' },
-    { key: 'hearts', symbol: '♥', code: 'h' },
-    { key: 'diamonds', symbol: '♦', code: 'd' },
-    { key: 'clubs', symbol: '♣', code: 'c' }
-];
-const ranks = ['2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
+
 const percentFactorKeys = new Set([
     'equity',
     'pot_odds',
@@ -182,7 +173,7 @@ const state = {
     heroCards: [null, null],
     board: [null, null, null, null, null],
     street: 'PREFLOP',
-    selectedSlot: null,
+    wantsAdvice: false,
     position: 'BTN',
     numOpponents: 1,
     lastResult: null,
@@ -208,10 +199,8 @@ const state = {
 };
 const defaultOpponent = structuredClone(state.opponent);
 window.addEventListener('DOMContentLoaded', () => {
-    deckGrid = document.getElementById('deckGrid');
     heroSlots = document.getElementById('heroSlots');
     boardSlots = document.getElementById('boardSlots');
-    streetOptions = document.getElementById('streetOptions');
     positionSelect = document.getElementById('positionSelect');
     riskSlider = document.getElementById('riskSlider');
     riskValue = document.getElementById('riskValue');
@@ -253,8 +242,6 @@ window.addEventListener('DOMContentLoaded', () => {
     analysisStrategyBtn = document.getElementById('analysisStrategyBtn');
     analysisOpponentBtn = document.getElementById('analysisOpponentBtn');
     opponentModal = document.getElementById('opponentModal');
-    opponentModalBtn = document.getElementById('opponentModalBtn');
-    opponentInlineBtn = document.getElementById('opponentInlineBtn');
     opponentModalClose = document.getElementById('closeOpponentModal');
     opponentModalCancel = document.getElementById('opponentModalCancel');
     opponentModalSave = document.getElementById('opponentModalSave');
@@ -278,19 +265,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const gameManualBtn = document.getElementById('gameManualBtn');
     const gameManualModal = document.getElementById('gameManualModal');
     const closeManualBtn = document.getElementById('closeManualBtn');
-    // 新手提示相关元素
-    const beginnerTip = document.getElementById('beginnerTip');
-    const dismissTip = document.getElementById('dismissTip');
-    // 检查是否是第一次访问
-    const hasVisited = readStorage('qpds_visited');
-    if (hasVisited) {
-        beginnerTip.classList.add('hidden');
-    }
-    // 新手提示关闭事件
-    dismissTip.addEventListener('click', () => {
-        beginnerTip.classList.add('hidden');
-        writeStorage('qpds_visited', 'true');
-    });
     const closeAnalysisSummary = () => {
         if (analysisSummaryModal) {
             analysisSummaryModal.classList.remove('show');
@@ -365,9 +339,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (analysisOpponentBtn) {
         analysisOpponentBtn.addEventListener('click', openOpponentInsights);
     }
-    if (opponentInlineBtn) {
-        opponentInlineBtn.addEventListener('click', openOpponentConfig);
-    }
+
     if (closeAnalysisOpponentBtn) {
         closeAnalysisOpponentBtn.addEventListener('click', closeAnalysisOpponent);
     }
@@ -404,9 +376,7 @@ window.addEventListener('DOMContentLoaded', () => {
         closeAnalysisOpponent();
         queueMicrotask(openOpponentConfig);
     });
-    if (opponentModalBtn && opponentModal) {
-        opponentModalBtn.addEventListener('click', openOpponentConfig);
-    }
+
     const closeOpponentModal = () => {
         if (opponentModal) {
             opponentModal.classList.remove('show');
@@ -499,11 +469,7 @@ function translatePage() {
     for (const element of document.querySelectorAll('[data-i18n-aria]')) {
         element.setAttribute('aria-label', t(element.dataset.i18nAria));
     }
-    const paused = $('motionToggle').getAttribute('aria-pressed') === 'true';
-    $('motionToggle').setAttribute('aria-label', paused ? copy('播放装饰动画', 'Play animation') : copy('暂停装饰动画', 'Pause animation'));
-    for (const button of deckGrid.querySelectorAll('[data-card]')) {
-        button.setAttribute('aria-label', cardLabel(button.dataset.card));
-    }
+    document.title = copy('QPDS · 德州扑克手牌分析', 'QPDS · Hold’em hand analysis');
     document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
         const text = t(key);
@@ -518,20 +484,13 @@ function translatePage() {
             el.setAttribute('placeholder', text);
         }
     });
-    // Re-translate stage labels
-    streetOptions.querySelectorAll('label').forEach(label => {
-        const street = label.getAttribute('data-street');
-        const span = label.querySelector('span');
-        if (span) {
-            span.textContent = t(`streets.${street}`);
-        }
-    });
+
     renderPositionSelect(positionSelect.value || state.position);
     workbench?.translate();
     syncMethod();
-    langToggle.textContent = state.language === 'en' ? '中文' : 'English';
+    langToggle.textContent = state.language === 'en' ? '中文' : 'EN';
     refreshSummary();
-    if (state.lastResult) {
+    if (state.lastResult && !returnView) {
         const snapshot = state.lastResult;
         if (snapshot.kind === 'recommendation') {
             showRecommendation(snapshot.data);
@@ -574,250 +533,110 @@ function updateApiStatusLabel(statusOverride) {
     apiStatusLabel.textContent = parts.join(' ');
 }
 function getBackendUnavailableMessage() {
-    if (state.language === 'zh') {
-        return `无法连接后端服务：${API_URL}。请启动本地 Flask 后端，或点击“连接设置”设置已部署的地址。`;
-    }
-    return `Cannot reach backend service at ${API_URL}. Start the local Flask backend or use Connection to point to your deployed service.`;
+    return copy('暂时连不上分析服务，请稍后再试，或在设置里检查连接。',
+        'Analysis is unavailable. Please try again or check the connection in Settings.');
 }
+
 function initApiConfig() {
-    if (!apiConfigBtn) {
-        return;
-    }
-    apiConfigBtn.addEventListener('click', () => {
-        const promptMessage = t('prompts.apiBase');
-        const input = window.prompt(promptMessage, API_URL);
-        if (input === null) {
+    $('useDefault').onclick = () => { $('apiBaseInput').value = defaultApiUrl(); };
+    apiConfigBtn.onclick = () => {
+        const value = $('apiBaseInput').value.trim();
+        const next = value ? sanitizeApiUrl(value) : defaultApiUrl();
+        if (!next) {
+            showError(t('prompts.apiBaseInvalid'));
+            $('apiBaseInput').focus();
             return;
         }
-        const trimmed = input.trim();
-        if (!trimmed) {
-            writeStorage(API_STORAGE_KEY, null);
-            API_URL = defaultApiUrl();
+        $('preferences').close();
+        if (next !== API_URL) {
+            API_URL = next;
+            writeStorage(API_STORAGE_KEY, next === defaultApiUrl() ? null : next);
             clearResult();
-            state.apiStatus = 'idle';
-            updateApiStatusLabel();
-            window.alert(t('prompts.apiBaseCleared'));
-            initHealthCheck({ silent: true });
-            return;
         }
-        const sanitized = sanitizeApiUrl(trimmed);
-        if (!sanitized) {
-            window.alert(t('prompts.apiBaseInvalid'));
-            return;
-        }
-        API_URL = sanitized;
-        writeStorage(API_STORAGE_KEY, API_URL);
-        clearResult();
-        state.apiStatus = 'checking';
-        updateApiStatusLabel('checking');
         initHealthCheck();
-    });
+    };
     updateApiStatusLabel();
 }
-function buildDeck() {
-    deckGrid.innerHTML = '';
-    suits.forEach(suit => {
-        const row = document.createElement('div');
-        row.className = 'deck-row';
-        row.dataset.suit = suit.key;
-        const label = document.createElement('div');
-        label.className = 'deck-suit';
-        label.textContent = suit.symbol;
-        row.appendChild(label);
-        ranks.forEach(rank => {
-            const cardCode = `${rank}${suit.code}`;
-            const button = document.createElement('button');
-            button.className = 'card-button';
-            button.dataset.card = `${rank}${suit.code}`;
-            button.dataset.suit = suit.key;
-            button.type = 'button';
-            button.textContent = `${rank}${suit.symbol}`;
-            button.addEventListener('click', () => onDeckCardSelected(cardCode));
-            row.appendChild(button);
-        });
-        deckGrid.appendChild(row);
-    });
-    syncDeck = gridNavigation(deckGrid, [...deckGrid.querySelectorAll('button')]);
-    updateDeckAvailability();
+
+function updateHandTools() {
+    const count = state.numOpponents;
+    const custom = Boolean($('rangeInput').value.trim());
+    const opponent = copy(`${count} 位对手`, count === 1 ? '1 opponent' : `${count} opponents`);
+    $('opponentLine').textContent = opponent + (custom ? copy(' · 指定范围', ' · Set range') : copy(' · 随机手牌', ' · Random'));
+    $('wagerButton').hidden = state.analysisBlocked || !handReady(currentCards().length);
+    $('wagerButton').querySelector('span').textContent = state.lastResult?.kind === 'recommendation'
+        ? t('table.reprice') : t('table.bet');
+    $('equityButton').querySelector('span').textContent = state.wantsAdvice && !state.analysisBlocked
+        ? t('table.compare') : t('table.analyze');
 }
-function createSlotElement(type, index, cardCode) {
-    const slot = document.createElement('button');
-    slot.type = 'button';
-    slot.className = 'card-slot';
-    slot.dataset.type = type;
-    slot.dataset.index = index;
-    const disabled = type === 'board' && index >= streetBoardCounts[state.street];
-    slot.dataset.disabled = disabled ? 'true' : 'false';
-    slot.disabled = disabled;
-    const visiblePosition = (type === 'hero' ? 'P' : 'B') + (index + 1);
-    const labelText = type === 'hero' ? copy('底牌', 'Hole card') : copy('公共牌', 'Board card');
-    const description = cardCode ? cardLabel(cardCode) + copy('，点击移除', ', remove') : copy('空位', 'empty');
-    const visibleCard = cardCode ? cardCode[0].toUpperCase() + suits.find(item => item.code === cardCode[1]).symbol : '';
-    slot.setAttribute('aria-label', [visibleCard + visiblePosition, `${labelText} ${index + 1}`, description].join(' · '));
-    if (disabled) {
-        return slot;
-    }
-    const label = document.createElement('span');
-    label.className = 'card-label';
-    label.setAttribute('aria-hidden', 'true');
-    label.textContent = visiblePosition;
-    slot.appendChild(label);
-    if (cardCode) {
-        slot.dataset.filled = 'true';
-        slot.textContent = '';
-        const suit = suits.find(item => item.code === cardCode[1].toLowerCase());
-        slot.dataset.suit = suit?.key || '';
-        const rankLabel = document.createElement('strong'); rankLabel.className = 'slot-rank'; rankLabel.textContent = cardCode[0].toUpperCase();
-        const suitLabel = document.createElement('span'); suitLabel.className = 'slot-suit'; suitLabel.textContent = suit?.symbol || '';
-        slot.append(rankLabel, suitLabel, label);
-        const tag = document.createElement('span');
-        tag.className = 'remove-tag';
-        tag.textContent = '✕';
-        tag.setAttribute('aria-hidden', 'true');
-        slot.appendChild(tag);
-    }
-    else {
-        slot.dataset.filled = 'false';
-        slot.appendChild(label);
-    }
-    if (state.selectedSlot && state.selectedSlot.type === type && state.selectedSlot.index === index) {
-        slot.dataset.selected = 'true';
-    }
-    slot.addEventListener('click', () => onSlotClick(type, index));
-    return slot;
+
+function currentCards() {
+    return [...state.heroCards, ...state.board].filter(Boolean);
 }
-function renderSlots() {
-    const active = document.activeElement;
-    const returnFocus = active?.matches('.card-slot') ? active.dataset : null;
-    heroSlots.innerHTML = '';
-    state.heroCards.forEach((card, index) => {
-        heroSlots.appendChild(createSlotElement('hero', index, card));
-    });
-    boardSlots.innerHTML = '';
-    state.board.forEach((card, index) => {
-        boardSlots.appendChild(createSlotElement('board', index, card));
-    });
-    if (returnFocus) {
-        const slot = document.querySelector(`.card-slot[data-type="${returnFocus.type}"][data-index="${returnFocus.index}"]`);
-        slot?.focus({preventScroll: true});
-    }
+
+function renderSlots(reset = false) {
+    picker.render(currentCards(), reset);
     workbench?.syncRanges();
     syncMethod();
     refreshSummary();
 }
-function onSlotClick(type, index) {
-    const disabled = type === 'board' && index >= streetBoardCounts[state.street];
-    if (disabled) {
-        return;
-    }
-    const currentCard = type === 'hero' ? state.heroCards[index] : state.board[index];
-    if (currentCard) {
-        clearBettingContext();
-        clearSlot(type, index);
-        return;
-    }
-    state.selectedSlot = { type, index };
-    renderSlots();
-}
-function clearSlot(type, index) {
-    clearResult();
-    if (type === 'hero') {
-        state.heroCards[index] = null;
-    }
-    else {
-        state.board[index] = null;
-    }
-    if (state.selectedSlot && state.selectedSlot.type === type && state.selectedSlot.index === index) {
-        state.selectedSlot = null;
-    }
-    updateDeckAvailability();
-    renderSlots();
-}
-function isCardUsed(cardCode) {
-    const allCards = [...state.heroCards, ...state.board];
-    return allCards.includes(cardCode.toLowerCase());
-}
-function findNextAvailableSlot() {
-    for (let i = 0; i < state.heroCards.length; i += 1) {
-        if (!state.heroCards[i]) {
-            return { type: 'hero', index: i };
-        }
-    }
-    const allowedBoard = streetBoardCounts[state.street];
-    for (let i = 0; i < allowedBoard; i += 1) {
-        if (!state.board[i]) {
-            return { type: 'board', index: i };
-        }
-    }
-    return null;
-}
-function onDeckCardSelected(cardCode) {
-    if (isCardUsed(cardCode)) {
-        return;
-    }
-    let targetSlot = state.selectedSlot;
-    if (!targetSlot) {
-        targetSlot = findNextAvailableSlot();
-    }
-    if (!targetSlot) {
-        return;
-    }
+
+function modifyCards(cards, reset = false) {
     clearBettingContext();
     clearResult();
-    if (targetSlot.type === 'hero') {
-        state.heroCards[targetSlot.index] = cardCode.toLowerCase();
-    }
-    else {
-        state.board[targetSlot.index] = cardCode.toLowerCase();
-    }
-    state.selectedSlot = findNextAvailableSlot();
-    updateDeckAvailability();
+    state.wantsAdvice = false;
+    state.heroCards = [cards[0] || null, cards[1] || null];
+    state.board = Array.from({length: 5}, (_, i) => cards[i + 2] || null);
+    state.street = streetFor(state.board.filter(Boolean).length);
+    renderSlots(reset);
+}
+
+// Keep the report itself (including the selected runout and the EV sliders)
+// intact until a card actually changes. Cancelling costs no network request.
+function editCards() {
+    if (activeRequest) clearResult();
+    const main = $('mainContent');
+    const view = main.hasAttribute('data-report') ? 'report' : main.hasAttribute('data-preview') ? 'preview' : null;
+    if (!view) return;
+    returnView = { view, language: state.language, scroll: window.scrollY };
+    main.removeAttribute(`data-${view}`);
+    $('analysisPanel').hidden = true;
+    $('statePanel').hidden = false;
+    window.scrollTo({top: 0});
+}
+
+function restoreView() {
+    if (!returnView) return false;
+    const { view, language, scroll } = returnView;
+    returnView = null;
+    $('cancelEdit').hidden = true;
+    $('mainContent').setAttribute(`data-${view}`, 'true');
+    $('analysisPanel').hidden = view !== 'report';
+    $('statePanel').hidden = view === 'report';
+    if (state.language !== language) translatePage();
     renderSlots();
+    $(view === 'report' ? 'editCards' : 'editLoaded').focus({preventScroll: true});
+    window.scrollTo({top: scroll});
+    return true;
 }
-function updateDeckAvailability() {
-    const used = new Set([...state.heroCards, ...state.board].filter(Boolean));
-    const buttons = [...deckGrid.querySelectorAll('.card-button')];
-    const index = buttons.indexOf(document.activeElement);
-    for (const button of buttons) {
-        button.disabled = used.has(button.dataset.card.toLowerCase());
-        button.dataset.used = String(button.disabled);
-    }
-    if (index >= 0 && buttons[index].disabled) {
-        const next = [...buttons.slice(index + 1), ...buttons.slice(0, index)].find(b => !b.disabled);
-        next?.focus({ preventScroll: true });
-    }
-    syncDeck?.();
-}
-function onStreetChange(value) {
-    clearResult();
-    state.street = value;
-    // Trim board cards beyond allowed count
-    const allowed = streetBoardCounts[value];
-    state.board = state.board.map((card, index) => (index < allowed ? card : null));
-    if (state.selectedSlot && state.selectedSlot.type === 'board' && state.selectedSlot.index >= allowed) {
-        state.selectedSlot = null;
-    }
-    renderSlots();
-    updateDeckAvailability();
-}
+
 function resetBoardSelections() {
+    workbench.leaveReplay();
     clearBettingContext();
-    state.heroCards = [null, null];
-    state.board = [null, null, null, null, null];
-    state.street = 'PREFLOP';
-    state.selectedSlot = null;
-    streetOptions.querySelectorAll('label').forEach(label => {
-        label.classList.toggle('active', label.getAttribute('data-street') === 'PREFLOP');
-        label.querySelector('input').checked = label.getAttribute('data-street') === 'PREFLOP';
-    });
-    renderSlots();
-    updateDeckAvailability();
-    clearResult();
-    showError('');
+    for (const field of document.querySelectorAll('#price input, #conditions input')) {
+        field.value = field.defaultValue;
+        if (field.type === 'checkbox') field.checked = field.defaultChecked;
+    }
+    $('methodSelect').value = 'auto';
+    $('iterationSelect').value = '10000';
+    state.numOpponents = 1;
     state.opponent = structuredClone(defaultOpponent);
-    opponentDraft = cloneOpponentState(state.opponent);
-    syncOpponentControls();
-    refreshSummary();
+    opponentDraft = null;
+    riskValue.textContent = riskSlider.value;
+    renderPositionSelect('BTN');
+    modifyCards([], true);
+    $('suitSwitch').firstElementChild.focus({preventScroll: true});
+    window.scrollTo({top: 0});
 }
 function buildOpponentObservationPayload() {
     const { action } = state.opponent;
@@ -892,9 +711,13 @@ function gatherGameState(includeNotes = false) {
     if (previousActions) {
         payload.previous_actions = previousActions;
     }
+    if (includeNotes) payload.analysis_mode = state.wantsAdvice ? 'decision' : 'equity';
     return payload;
 }
 function showLoading() {
+    $('statePanel').hidden = true;
+    $('handTools').hidden = true;
+    $('mainContent').setAttribute('data-loading', 'true');
     $('analysisPanel').setAttribute('aria-busy', 'true');
     loadingIndicator.classList.add('active');
     resultBanner.style.display = 'none';
@@ -903,10 +726,22 @@ function showLoading() {
     factorsGrid.innerHTML = '';
 }
 function hideLoading() {
+    $('handTools').hidden = false;
+    $('statePanel').hidden = Boolean(state.lastResult);
+    $('mainContent').removeAttribute('data-loading');
     $('analysisPanel').setAttribute('aria-busy', 'false');
     loadingIndicator.classList.remove('active');
 }
 function clearResult() {
+    returnView = null;
+    $('cancelEdit').hidden = true;
+    $('resetButton').hidden = !currentCards().length;
+    state.lastResult = null;
+    $('analysisPanel').hidden = true;
+    $('mainContent').removeAttribute('data-report');
+    $('mainContent').removeAttribute('data-preview');
+    $('fullReport').open = false;
+    $('statePanel').hidden = false;
     analysisRun++;
     activeRequest?.abort();
     activeRequest = null;
@@ -926,7 +761,7 @@ function clearResult() {
     factorsGrid.innerHTML = '';
     confidenceValue.textContent = '-';
     evValue.textContent = '-';
-    state.lastResult = null;
+    updateHandTools();
     if (opponentInsightsPanel) {
         opponentInsightsPanel.style.display = 'none';
         if (opponentArchetype)
@@ -1127,7 +962,6 @@ function cloneOpponentState(source) {
     };
 }
 function createCardBadgeElement(cardCode) {
-    const suits = { s: '♠', h: '♥', d: '♦', c: '♣' };
     const badge = document.createElement('span');
     badge.className = 'card-badge';
     if (!cardCode) {
@@ -1135,14 +969,8 @@ function createCardBadgeElement(cardCode) {
         badge.textContent = '--';
         return badge;
     }
-    const upper = cardCode.toUpperCase();
-    const rank = upper.slice(0, 1);
-    const suitCode = upper.slice(1, 2).toLowerCase();
-    const symbol = suits[suitCode] || '';
-    badge.textContent = `${rank}${symbol}`;
-    if (suitCode) {
-        badge.classList.add(`card-badge--${suitCode}`);
-    }
+    badge.textContent = printedCard(cardCode);
+    badge.classList.add(`card-badge--${cardCode[1].toLowerCase()}`);
     return badge;
 }
 function renderAnalysisCards() {
@@ -1184,6 +1012,14 @@ function showCallPrice() {
 }
 function refreshSummary() {
     showCallPrice();
+    $('reviewValues').textContent = [
+        t(`streets.${state.street}`),
+        `${t('fields.pot')} ${formatChips(getNumericValue('potInput'))}`,
+        `${t('fields.toCall')} ${formatChips(getNumericValue('toCallInput'))}`
+    ].join('　');
+    $('stackPreview').textContent = [formatChips(getNumericValue('heroStackInput')),
+        formatChips(getNumericValue('villainStackInput')), state.position].join(' · ');
+    updateHandTools();
     const summaryLabels = translations[state.language].summary.items;
     const summaryData = [
         { key: 'pot', value: formatChips(getNumericValue('potInput')) },
@@ -1282,6 +1118,11 @@ function renderStrategySummary(data) {
 }
 function showRecommendation(data) {
     state.lastResult = { kind: 'recommendation', data };
+    $('analysisPanel').hidden = false;
+    $('mainContent').removeAttribute('data-preview');
+    $('mainContent').setAttribute('data-report', 'true');
+    $('fullReport').hidden = false;
+    $('fullReportLabel').textContent = data.equity_stats?.next_cards?.length ? t('table.detailsMap') : t('table.details');
     $('analysisPanel').dataset.kind = 'recommendation';
     $('resultLabel').textContent = t('result.action');
     analysisStrategyBtn.disabled = false;
@@ -1328,6 +1169,11 @@ function showRecommendation(data) {
 }
 function showEquityOnly(data) {
     state.lastResult = { kind: 'equity', data };
+    $('analysisPanel').hidden = false;
+    $('mainContent').removeAttribute('data-preview');
+    $('mainContent').setAttribute('data-report', 'true');
+    $('fullReport').hidden = !data.next_cards?.length;
+    $('fullReportLabel').textContent = state.street === 'FLOP' ? t('table.turnMap') : t('table.riverMap');
     $('analysisPanel').dataset.kind = 'equity';
     $('resultLabel').textContent = t('factors.names.equity');
     const percent = typeof data.equity === 'number' ? data.equity * 100 : data.win_percentage;
@@ -1343,6 +1189,14 @@ function showEquityOnly(data) {
     refreshSummary();
 }
 function showError(message) {
+    const dialog = document.querySelector('dialog[open]');
+    if (dialog) {
+        const local = dialog.querySelector('.drawer-error');
+        local.textContent = message;
+        local.hidden = !message;
+        if (message) local.scrollIntoView({block: 'nearest'});
+        return;
+    }
     if (!message) {
         errorBox.textContent = '';
         errorBox.classList.remove('active');
@@ -1350,6 +1204,7 @@ function showError(message) {
     }
     errorBox.textContent = message;
     errorBox.classList.add('active');
+    errorBox.scrollIntoView({block: 'nearest'});
 }
 function syncMethod() {
     const method = $('methodSelect');
@@ -1366,12 +1221,16 @@ function syncMethod() {
 
 function validateBeforeRequest(equityOnly = false, saving = false) {
     function problem(message, field) {
-        showError(message);
-        if (field) {
+        const dialog = field?.closest('dialog');
+        if (dialog && !dialog.open && !document.querySelector('dialog[open]')) {
+            document.querySelector(`[data-open="${dialog.id}"]`).click();
+        }
+        if (field && (!dialog || dialog.open)) {
             const details = field.closest('details');
             if (details) details.open = true;
             field.focus();
         }
+        showError(message);
         return false;
     }
     if (state.heroCards.filter(Boolean).length !== 2) {
@@ -1384,7 +1243,7 @@ function validateBeforeRequest(equityOnly = false, saving = false) {
     if (!equityOnly) {
         if (!saving && state.analysisBlocked) return problem(t('review.sidePot'));
         if (!$('continuingRange').checkValidity()) return problem($('continuingCount').textContent, $('continuingRange'));
-        const invalid = $('statePanel').querySelector('input[type=number]:invalid');
+        const invalid = $('price').querySelector('input[type=number]:invalid');
         if (invalid) return problem(t('studio.chips'), invalid);
         if (getNumericValue('toCallInput') > getNumericValue('heroStackInput')) {
             return problem(t('studio.call'), $('toCallInput'));
@@ -1442,11 +1301,10 @@ function localizeBackendMessage(message) {
     }
     return message;
 }
-async function handleRecommendation() { return analyze(false); }
-async function handleEquityOnly() { return analyze(true); }
 async function analyze(equityOnly) {
     clearResult();
     if (!validateBeforeRequest(equityOnly)) return;
+    picker.finishEdit();
     const run = analysisRun;
     const payload = gatherGameState();
     const fingerprint = JSON.stringify(payload);
@@ -1464,9 +1322,10 @@ async function analyze(equityOnly) {
         else showRecommendation(data);
         $('analysisNotice').textContent = `${$('resultLabel').textContent} ${actionValue.textContent}`;
         const panel = $('analysisPanel');
-        const rect = panel.getBoundingClientRect();
-        if (trigger === document.activeElement && (rect.top < 0 || rect.top > innerHeight - 240)) {
-            panel.scrollIntoView({block: 'start'});
+        if (document.activeElement === trigger && !document.querySelector('dialog[open], .modal-overlay.show')) {
+            panel.focus({preventScroll: true});
+            const rect = panel.getBoundingClientRect();
+            if (rect.top < 0 || rect.top > innerHeight - 220) panel.scrollIntoView({block: 'start'});
         }
     } catch (error) {
         if (run === analysisRun) {
@@ -1480,49 +1339,6 @@ async function analyze(equityOnly) {
         }
     }
 }
-function initPositionSelect() {
-    renderPositionSelect();
-    positionSelect.addEventListener('change', () => {
-        state.position = positionSelect.value;
-        refreshSummary();
-    });
-}
-function initStreetOptions() {
-    streetOptions.addEventListener('change', (event) => {
-        if (event.target && event.target.name === 'street') {
-            clearBettingContext();
-            const value = event.target.value;
-            streetOptions.querySelectorAll('label').forEach(label => {
-                label.classList.toggle('active', label.getAttribute('data-street') === value);
-            });
-            onStreetChange(value);
-        }
-    });
-}
-function initDeckAndSlots() {
-    renderSlots();
-    buildDeck();
-}
-function initNumericInputs() {
-    ['potInput', 'toCallInput', 'heroStackInput', 'villainStackInput', 'numOpponentsInput'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) {
-            return;
-        }
-        el.addEventListener('input', () => {
-            clearBettingContext();
-            if (id === 'numOpponentsInput') {
-                const value = Math.max(1, Math.min(8, Math.round(Number(el.value) || 1)));
-                state.numOpponents = value;
-                el.value = value;
-                renderPositionSelect();
-                workbench.syncRanges();
-                syncMethod();
-            }
-            refreshSummary();
-        });
-    });
-}
 function initLanguageToggle() {
     langToggle.addEventListener('click', () => {
         state.language = state.language === 'en' ? 'zh' : 'en';
@@ -1532,25 +1348,169 @@ function initLanguageToggle() {
         renderSlots();
     });
 }
-function initButtons() {
-    const analysisInputs = new Set(['rangeInput', 'continuingRange', 'potInput', 'toCallInput',
-        'heroStackInput', 'villainStackInput', 'numOpponentsInput', 'positionSelect', 'riskSlider',
-        'heroBetInput', 'minRaiseInput', 'canRaiseInput', 'methodSelect', 'iterationSelect']);
-    document.addEventListener('input', event => {
-        if (analysisInputs.has(event.target.id)) clearResult();
-        if (event.target.id === 'methodSelect') syncMethod();
-    });
-    document.getElementById('recommendButton').addEventListener('click', handleRecommendation);
-    document.getElementById('equityButton').addEventListener('click', handleEquityOnly);
-    document.getElementById('resetButton').addEventListener('click', resetBoardSelections);
+
+function showDialog(dialog) {
+    const error = dialog.querySelector('.drawer-error');
+    error.hidden = true;
+    error.textContent = '';
+    if (dialog.id === 'preferences') $('apiBaseInput').value = API_URL;
+    if (dialog.id === 'library') {
+        const ready = handReady(currentCards().length);
+        $('saveSituation').closest('.save-row').hidden = !ready;
+        $('saveNote').hidden = !ready && !$('savedSituation').options.length;
+    }
+    if (dialog.id === 'price') refreshSummary();
+    dialog.showModal();
+    dialog.scrollTop = 0;
 }
-function initRiskSlider() {
-    riskSlider.addEventListener('input', () => {
-        riskValue.textContent = riskSlider.value;
+
+// Edits are tentative until the user applies the sheet. Escape and outside
+// clicks must restore the old inputs, including replay rights and the report.
+function bindDraft(dialog) {
+    const fields = [...dialog.querySelectorAll('input, select')];
+    let snapshot = null;
+    const capture = () => fields.map(field => field.type === 'checkbox' ? field.checked : field.value);
+    const sync = () => {
+        state.numOpponents = Math.max(1, Math.min(8, Math.round(Number($('numOpponentsInput').value) || 1)));
+        $('fewer').disabled = state.numOpponents <= 1;
+        $('more').disabled = state.numOpponents >= 8;
+        if (dialog.id === 'conditions') {
+            renderPositionSelect(snapshot?.position || state.position);
+            workbench.syncRanges();
+            syncMethod();
+        } else {
+            state.position = positionSelect.value;
+            riskValue.textContent = riskSlider.value;
+        }
         refreshSummary();
+    };
+    dialog.addEventListener('input', () => {
+        dialog.querySelector('.drawer-error').hidden = true;
+        sync();
     });
-    riskValue.textContent = riskSlider.value;
-    refreshSummary();
+    function rollback() {
+        if (!snapshot) return;
+        fields.forEach((field, i) => {
+            if (field.type === 'checkbox') field.checked = snapshot.values[i];
+            else field.value = snapshot.values[i];
+        });
+        state.position = snapshot.position;
+        sync();
+        snapshot = null;
+    }
+    dialog.addEventListener('close', () => {
+        if (!dialog.open) rollback();
+    });
+    return {
+        cancel() {
+            rollback();
+            dialog.close();
+        },
+        open() {
+            snapshot = {values: capture(), position: state.position};
+            sync();
+            showDialog(dialog);
+        },
+        apply() {
+            if (!snapshot) return;
+            const values = capture();
+            const changed = fields.filter((_, i) => values[i] !== snapshot.values[i]);
+            const changesDeal = changed.some(field => ['potInput','toCallInput','heroStackInput','villainStackInput','numOpponentsInput'].includes(field.id));
+            if (changesDeal && state.bettingContext) {
+                clearBettingContext();
+                fields.forEach((field, i) => {
+                    if (!changed.includes(field)) return;
+                    if (field.type === 'checkbox') field.checked = values[i];
+                    else field.value = values[i];
+                });
+            }
+            snapshot = null;
+            dialog.close();
+            if (changed.length) {
+                clearResult();
+                renderSlots();
+            }
+        }
+    };
+}
+
+function initButtons() {
+    const conditions = bindDraft($('conditions'));
+    const price = bindDraft($('price'));
+    const checkConditions = () => {
+        for (const id of ['numOpponentsInput', 'rangeInput', 'continuingRange']) {
+            const field = $(id);
+            if (!field.checkValidity()) {
+                if (field.closest('details')) field.closest('details').open = true;
+                showError(field.validationMessage);
+                field.focus();
+                return false;
+            }
+        }
+        return true;
+    };
+    $('numOpponentsInput').required = true;
+    for (const opener of document.querySelectorAll('[data-open]')) {
+        opener.onclick = () => {
+            const dialog = $(opener.dataset.open);
+            if (activeRequest) clearResult();
+            if (dialog.id === 'conditions') conditions.open();
+            else if (dialog.id === 'price') {
+                if (!$('rangeInput').checkValidity() || !$('continuingRange').checkValidity()) {
+                    conditions.open();
+                    checkConditions();
+                    return;
+                }
+                price.open();
+            }
+            else showDialog(dialog);
+        };
+    }
+    for (const [name, step] of [['more', 1], ['fewer', -1]]) {
+        $(name).onclick = () => {
+            const input = $('numOpponentsInput');
+            input.value = Math.min(8, Math.max(1, state.numOpponents + step));
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+        };
+    }
+    $('applyConditions').onclick = () => {
+        if (checkConditions()) conditions.apply();
+    };
+    $('opponentInlineBtn').onclick = () => {
+        if (!checkConditions()) return;
+        conditions.apply();
+        opponentDraft = cloneOpponentState(state.opponent);
+        syncOpponentControls();
+        opponentModal.classList.add('show');
+    };
+    $('recommendButton').onclick = () => {
+        if (!validateBeforeRequest(false)) return;
+        price.apply();
+        state.wantsAdvice = true;
+        analyze(false);
+    };
+    $('onlyEquity').onclick = () => {
+        // Restore the form before fingerprinting the request. A native
+        // dialog's close event may run after the first network response.
+        price.cancel();
+        state.wantsAdvice = false;
+        analyze(true);
+    };
+    $('editLoaded').onclick = $('editCards').onclick = () => {
+        editCards();
+        renderSlots();
+        $('suitSwitch').querySelector('[aria-pressed="true"]').focus({preventScroll: true});
+    };
+    $('equityButton').onclick = () => analyze(!state.wantsAdvice || state.analysisBlocked);
+    $('resetButton').onclick = $('newHand').onclick = resetBoardSelections;
+    $('cancelRequest').onclick = () => {
+        clearResult();
+        $('equityButton').focus();
+    };
+    $('library').addEventListener('close', () => workbench.cancelRead());
+    $('fullReport').addEventListener('toggle', () => {
+        if ($('fullReport').open) $('fullReport').scrollIntoView({block: 'nearest'});
+    });
 }
 function initOpponentControls() {
     if (!opAggressionInput) {
@@ -1746,21 +1706,22 @@ function bootstrap() {
     initResultTabs();
     initAccessibleModals();
     initApiConfig();
-    initStreetOptions();
-    initPositionSelect();
-    initDeckAndSlots();
+    renderPositionSelect();
+    picker = createPicker({
+        commit: modifyCards, edit: editCards, restore: restoreView,
+        hasReturnView: () => Boolean(returnView), t
+    });
     workbench = initWorkbench({
         gather: () => gatherGameState(true), apply: applySituation, onError: showError,
         getState: () => state, analyze, validate: validateBeforeRequest, translateAction, t
     });
     initButtons();
-    initNumericInputs();
-    initRiskSlider();
     initOpponentControls();
     initLanguageToggle();
     translatePage();
+    renderSlots(true);
     clearResult();
-    initHealthCheck();
+    initHealthCheck({silent: true});
 }
 function clearBettingContext() {
     workbench?.detach();
@@ -1775,7 +1736,8 @@ function clearBettingContext() {
     }
 }
 function applySituation(payload) {
-    state.selectedSlot = null;
+    $('library').close();
+    state.wantsAdvice = payload.analysis_mode !== 'equity' && !payload.side_pot;
     const normalized = payload.hero_cards.concat(payload.board);
     state.heroCards = normalized.slice(0, 2).map(c => c.toLowerCase());
     state.board = Array.from({ length: 5 }, (_, i) => normalized[i + 2]?.toLowerCase() || null);
@@ -1810,11 +1772,10 @@ function applySituation(payload) {
     syncOpponentControls();
     riskSlider.value = payload.risk_preference ?? 5;
     riskValue.textContent = riskSlider.value;
-    streetOptions.querySelectorAll('label').forEach(label => { const yes = label.getAttribute('data-street') === state.street; label.classList.toggle('active', yes); label.querySelector('input').checked = yes; });
     renderPositionSelect(payload.position);
-    renderSlots();
-    updateDeckAvailability();
+    renderSlots(true);
     clearResult();
+    $('mainContent').setAttribute('data-preview', 'true');
     showError('');
 }
 

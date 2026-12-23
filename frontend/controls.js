@@ -3,11 +3,20 @@ export const byId = id => document.getElementById(id);
 export const copy = (zh, en) => globalThis.document?.documentElement.lang === 'en' ? en : zh;
 export const symbols = { s: '♠', h: '♥', d: '♦', c: '♣' };
 
+export function printedRank(rank) {
+    return rank.toUpperCase() === 'T' ? '10' : rank.toUpperCase();
+}
+
+export function printedCard(code) {
+    return printedRank(code[0]) + symbols[code[1].toLowerCase()];
+}
+
 export function cardLabel(code) {
     const suit = code[1].toLowerCase();
     const name = {s: copy('黑桃', 'spades'), h: copy('红桃', 'hearts'),
         d: copy('方块', 'diamonds'), c: copy('梅花', 'clubs')}[suit];
-    return copy(name + code[0].toUpperCase(), `${code[0].toUpperCase()} of ${name}`);
+    const rank = printedRank(code[0]);
+    return copy(name + rank, `${rank} of ${name}`);
 }
 
 export function formatChips(value) {

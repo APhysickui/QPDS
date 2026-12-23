@@ -8,6 +8,8 @@
 !frontend/*.js
 !frontend/index.html
 !frontend/assets/
+!frontend/assets/table/
+!frontend/assets/table/*.webp
 !frontend/assets/fonts/
 !frontend/assets/fonts/*.woff2
 !frontend/assets/fonts/*.txt

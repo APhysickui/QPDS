@@ -20,7 +20,7 @@ setup(
     packages=find_packages(include=["backend", "backend.*"]) + ["backend.frontend"],
     package_dir={"backend.frontend": "frontend"},
     package_data={"backend.frontend": [
-        "index.html", "*.js", "*.css", "assets/fonts/*.woff2", "assets/fonts/*-license.txt"
+        "index.html", "*.js", "*.css", "assets/table/*.webp", "assets/fonts/*.woff2", "assets/fonts/*-license.txt"
     ]},
     exclude_package_data={"backend.frontend": ["vite.config.js"]},
     classifiers=[

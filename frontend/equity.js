@@ -1,4 +1,4 @@
-import { byId as $, cardLabel, copy, formatChips, gridNavigation, symbols } from './controls.js';
+import { byId as $, cardLabel, copy, formatChips, gridNavigation, printedCard } from './controls.js';
 
 const percent = (value, digits = 1) => `${(100 * value).toFixed(digits)}%`;
 const cases = n => n.toLocaleString('en-US');
@@ -68,7 +68,7 @@ function renderOutcomes(stats, threshold) {
             note.textContent += copy('。抽样区间跨过门槛，可增加模拟次数。', '. Sampling uncertainty spans this threshold. Try more samples.');
         }
     } else {
-        note.textContent = copy('权益计入平分底池时你分得的份额。', 'Equity includes your share of split pots.');
+        note.textContent = copy('底池权益包括你独赢和与他人平分时能拿到的份额。', 'Equity includes your share of split pots.');
     }
     report.append(note);
 }
@@ -81,7 +81,7 @@ function renderRunouts(stats, street) {
     if (report.hidden) return;
     const title = node('div', 'runout-heading');
     const next = street === 'FLOP' ? copy('转牌', 'Turn') : copy('河牌', 'River');
-    title.append(node('h3', '', copy(`${next}权益图`, `${next} equity map`)), node('span', '', 'NEXT CARD'));
+    title.append(node('h2', '', copy(`${next}权益图`, `${next} equity map`)));
     const guidance = copy('点选一张牌，查看它出现后的摊牌权益。', 'Pick a card to see showdown equity if it lands next.');
     const hint = node('p', 'equity-note', guidance);
     const grid = node('div', 'runout-grid');
@@ -95,7 +95,7 @@ function renderRunouts(stats, street) {
     function select(entry) {
         for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.runout === entry.card));
         const delta = entry.equity - stats.equity;
-        const card = node('strong', 'runout-selected', entry.card[0] + symbols[entry.card[1]]);
+        const card = node('strong', 'runout-selected', printedCard(entry.card));
         const info = node('div');
         info.append(node('strong', '', percent(entry.equity, 2)), node('span', '', points(delta)));
         const weight = node('div');
@@ -108,7 +108,7 @@ function renderRunouts(stats, street) {
         for (const rank of 'AKQJT98765432') {
             const key = rank + suit;
             const entry = live.get(key);
-            const button = node('button', '', rank + symbols[suit]);
+            const button = node('button', '', printedCard(key));
             button.type = 'button';
             button.dataset.runout = key;
             button.disabled = !entry;
@@ -117,7 +117,7 @@ function renderRunouts(stats, street) {
                 const band = delta > 0.2 ? 'hot' : delta > 0.02 ? 'up' : delta < -0.2 ? 'cold' : delta < -0.02 ? 'down' : 'flat';
                 button.dataset.band = band;
                 button.title = `${cardLabel(key)} · ${percent(entry.equity, 2)} · ${points(delta)}`;
-                button.setAttribute('aria-label', button.title);
+                button.setAttribute('aria-label', `${button.textContent} · ${button.title}`);
                 button.onclick = () => select(entry);
                 button.onfocus = () => select(entry);
             } else {

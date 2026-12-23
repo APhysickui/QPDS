@@ -397,7 +397,10 @@ def frontend_index():
 
 @app.route('/<path:asset>')
 def frontend_asset(asset):
-    if asset.startswith('assets/fonts/') and asset.endswith('.woff2'):
+    if asset in ('assets/table/grain.webp', 'assets/table/ink-s.webp', 'assets/table/ink-h.webp',
+                 'assets/table/ink-c.webp', 'assets/table/ink-d.webp'):
+        return send_from_directory(FRONTEND_DIR, asset, mimetype='image/webp')
+    if asset.startswith('assets/fonts/') and asset.endswith(('.woff2', '-license.txt')):
         return send_from_directory(FRONTEND_DIR, asset)
     if asset not in ('design.js', 'app.js', 'translations.js', 'workbench.js', 'style.css',
                      'workbench.css', 'equity.js', 'ranges.js', 'replay.js', 'controls.js', 'studio.css'):

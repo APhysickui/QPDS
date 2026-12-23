@@ -3,14 +3,13 @@ export const translations = {
         title: 'QPDS',
         subtitle: 'Quantitative Poker Decision System',
         beginner: {
-            title: '🚀 Quick Start Guide',
-            intro: 'First time using? Follow these steps:',
-            step1: 'Select hole cards: Click empty slots under "Your Hole Cards", then choose two cards from deck below',
-            step2: 'Set stage: Choose current game stage (beginners should start with "Preflop")',
-            step3: 'Input parameters: Set pot 100, to call 20, both stacks 500',
-            step4: 'Choose position: If unsure, select "Button (BTN)"',
-            step5: 'Get recommendation: Click "Get Recommendation" to see suggested action',
-            dismiss: 'Got it!'
+            title: 'Quick Start Guide',
+            step1: 'Pick your two cards from the spread. Switch suits with the four suit symbols.',
+            step2: 'Analyze immediately, or continue picking three, four or five community cards.',
+            step3: 'Select a card on the table to replace it. Use the backspace button to undo.',
+            step4: 'The default is one opponent with a random hand. Select the opponent count to change it.',
+            step5: 'To compare betting actions, choose Compare actions and enter the pot and call amount.',
+            keys: 'Tab to the suits or deck. Use the arrow keys to move and Enter to pick. Backspace undoes a pick. Escape cancels an edit.'
         },
         lesson: {
             heading: 'No-Limit Texas Hold\'em Essentials',
@@ -54,7 +53,6 @@ export const translations = {
             heading: 'Game State',
             hero: 'Your Hole Cards',
             board: 'Community Cards',
-            parameters: 'Stacks & Inputs'
         },
         streets: {
             PREFLOP: 'Preflop',
@@ -76,7 +74,6 @@ export const translations = {
             standard: '{players}-handed: after the dealer come SB and BB; the button moves one seat every hand.'
         },
         summary: {
-            heading: 'Current Inputs',
             items: {
                 pot: 'Pot Size',
                 toCall: 'Bet to Call',
@@ -101,11 +98,7 @@ export const translations = {
             aggressive: 'Aggressive'
         },
         buttons: {
-            recommend: 'Get Recommendation',
             equity: 'Equity Only',
-            reset: 'Reset Cards',
-            gameManual: 'Handbook',
-            apiConfig: 'Connection',
             opponentConfig: 'Opponent Model',
             skip: 'Skip to game input'
         },
@@ -155,7 +148,6 @@ export const translations = {
                 placeholder: 'e.g. C-bets flop, tight river calls'
             },
             insights: {
-                heading: 'Opponent Insights',
                 aggression: 'Aggression Index',
                 betting: 'Betting Pressure',
                 psychology: 'Psychological Pressure',
@@ -174,17 +166,7 @@ export const translations = {
             cards: 'Table Cards',
             hero: 'Hero Cards',
             board: 'Board',
-            explanation: 'Strategy Breakdown',
             opponent: 'Opponent Insights',
-            quick: {
-                cards: 'Table Snapshot',
-                summary: 'View Input Overview',
-                summaryHint: 'Summary',
-                strategy: 'Strategy Insights',
-                strategyHint: 'Playbook',
-                opponent: 'Opponent Insights',
-                opponentHint: 'Villain profile'
-            }
         },
         analysisModal: {
             summaryTitle: 'Input Overview',
@@ -192,15 +174,12 @@ export const translations = {
             opponentTitle: 'Opponent Insights'
         },
         prompts: {
-            apiBase: 'Enter backend API base URL (https://your-service.onrender.com)',
             apiBaseInvalid: 'Please enter a valid http(s) URL.',
-            apiBaseCleared: 'API base reset to default.'
         },
         deck: {
-            heading: 'Deck (click to pick cards)',
-            hint: 'Choose cards in order or pick a slot first. Select a filled slot to remove a card.'
+            heading: 'Card ranks'
         },
-        loading: 'Crunching the hand for you...',
+        loading: 'Analyzing your hand…',
         result: {
             action: 'Recommended Action',
             confidence: 'Decision Stability',
@@ -344,21 +323,20 @@ export const translations = {
             premiumHands: 'Premium Hands (Play from any position)',
             strongHands: 'Strong Hands (Play from middle/late position)',
             speculativeHands: 'Speculative Hands (Late position only)',
-            handTips: '💡 "s" means suited, "o" means offsuit. Beginner tip: Early position = premium hands only, late position = more flexibility.'
+            handTips: '“s” indicates suited cards and “o” indicates different suits. A later position allows a wider opening range.'
         }
     },
     zh: {
         title: 'QPDS',
         subtitle: '量化德州扑克决策辅助系统',
         beginner: {
-            title: '🚀 新手快速入门',
-            intro: '第一次使用？按以下步骤开始：',
-            step1: '选择底牌：点击左边"你的底牌"区域的空槽，然后从下方牌堆选择两张牌',
-            step2: '设置阶段：选择当前游戏阶段（建议新手从"翻前"开始）',
-            step3: '输入参数：设置底池100、跟注20、双方筹码各500',
-            step4: '选择位置：如不确定选择"按钮位(BTN)"',
-            step5: '获取建议：点击"获取决策建议"查看推荐行动',
-            dismiss: '我知道了'
+            title: '新手快速入门',
+            step1: '直接点击两张底牌。需要换花色时，点选下方的花色符号。',
+            step2: '选好底牌就能分析，也可以接着选三、四或五张公共牌。',
+            step3: '点桌上的牌可以换牌，按退格键可以撤销上一步。',
+            step4: '默认与一位随机对手比较。点对手一栏可以更改人数与范围。',
+            step5: '想知道该不该跟注，点「查看行动建议」填写底池和跟注额。',
+            keys: '用 Tab 在花色和牌面间切换，方向键移动，回车选牌，退格撤销，Esc 取消修改。'
         },
         lesson: {
             heading: '无限注德州扑克：规则速览',
@@ -402,13 +380,12 @@ export const translations = {
             heading: '牌局设置',
             hero: '你的底牌',
             board: '公共牌',
-            parameters: '筹码与参数'
         },
         streets: {
-            PREFLOP: '翻前 (Preflop)',
-            FLOP: '翻牌圈 (Flop)',
-            TURN: '转牌圈 (Turn)',
-            RIVER: '河牌圈 (River)'
+            PREFLOP: '翻前',
+            FLOP: '翻牌',
+            TURN: '转牌',
+            RIVER: '河牌'
         },
         fields: {
             pot: '底池大小',
@@ -424,7 +401,6 @@ export const translations = {
             standard: '{players} 人桌：庄家后依次是小盲、大盲；每局结束按钮顺移一位。'
         },
         summary: {
-            heading: '当前输入概览',
             items: {
                 pot: '底池大小',
                 toCall: '跟注金额',
@@ -449,11 +425,7 @@ export const translations = {
             aggressive: '激进'
         },
         buttons: {
-            recommend: '获取决策建议',
             equity: '仅计算权益',
-            reset: '重置牌面',
-            gameManual: '游戏手册',
-            apiConfig: '连接设置',
             opponentConfig: '配置对手画像',
             skip: '跳到牌局输入'
         },
@@ -503,7 +475,6 @@ export const translations = {
                 placeholder: '例如：翻牌圈持续下注，河牌趋于紧凶'
             },
             insights: {
-                heading: '对手画像',
                 aggression: '激进指数',
                 betting: '下注压力',
                 psychology: '心理压强',
@@ -522,17 +493,7 @@ export const translations = {
             cards: '牌面概览',
             hero: '你的底牌',
             board: '公共牌',
-            explanation: '策略解读',
             opponent: '对手画像',
-            quick: {
-                cards: '牌面概览',
-                summary: '查看输入总览',
-                summaryHint: 'Summary',
-                strategy: '策略解读详情',
-                strategyHint: 'Playbook',
-                opponent: '对手画像洞察',
-                opponentHint: 'Villain profile'
-            }
         },
         analysisModal: {
             summaryTitle: '当前输入概览',
@@ -540,15 +501,12 @@ export const translations = {
             opponentTitle: '对手画像洞察'
         },
         prompts: {
-            apiBase: '请输入后端 API 地址（例如 https://your-service.onrender.com）',
             apiBaseInvalid: '请输入合法的 http(s) 地址。',
-            apiBaseCleared: '已恢复默认接口地址。'
         },
         deck: {
-            heading: '牌堆（点击选牌）',
-            hint: '依次选牌，也可先指定空位。点击已选的牌即可移除。'
+            heading: '牌面点数'
         },
-        loading: '正在为你量化牌局...',
+        loading: '正在分析手牌…',
         result: {
             action: '推荐行动',
             confidence: '建议稳定性',
@@ -692,24 +650,15 @@ export const translations = {
             premiumHands: '顶级强牌（任何位置都可以玩）',
             strongHands: '强牌（中后位可以玩）',
             speculativeHands: '投机牌（仅后位考虑）',
-            handTips: '💡 "s"表示同花色，"o"表示不同花色。新手建议：前位只玩顶级强牌，后位可以适当放宽。'
+            handTips: '“s” 表示同花色，“o” 表示不同花色。前位的起手牌范围通常较紧，后位可适当放宽。'
         }
     }
 };
 
-translations.zh.design = {
-    heroCopy: '选一手牌，比较每种行动的期望值。\n再翻一张，看看权益如何变化。',
-    start: '进入策略工作室', replay: '导入一手牌 ↘', readout: '先选两张底牌，或载入示例开始复盘。',
-    learn: '规则与策略，随手查阅。', poker: '去 DPoker，和朋友开一桌 ↗'
-};
-translations.en.design = {
-    heroCopy: 'Compare the value of each move.\nTurn one more card and see how your equity shifts.',
-    start: 'Open the studio', replay: 'Import a hand ↘', readout: 'Pick two cards or load the example to begin.',
-    learn: 'Rules and strategy, at a glance.', poker: 'Meet your friends at DPoker ↗'
-};
+translations.zh.design = {learn: '快速入门与牌桌速查', poker: '前往 DPoker ↗'};
+translations.en.design = {learn: 'Getting started & quick reference', poker: 'Open DPoker ↗'};
 translations.zh.studio = {
-    home: 'QPDS 首页', edit: '编辑局面 ↑', nav: '主导航', close: '关闭', analysis: '分析结果',
-    example: '试算这手牌', exampleLink: '载入示例牌局',
+    home: 'QPDS 首页', nav: '主导航', close: '关闭', analysis: '分析结果',
     continuing: '面对加注的跟注范围（可选）', continuingHint: '如 QQ+, AKs',
     method: '权益计算方式', auto: '自动选择', exact: '精确枚举', sample: '蒙特卡罗模拟', budget: '模拟次数',
     autoHint: '单挑时优先枚举可控规模的局面，其他情况使用模拟。',
@@ -723,8 +672,7 @@ translations.zh.studio = {
     error: '分析未完成，请检查输入后重试。'
 };
 translations.en.studio = {
-    home: 'QPDS home', edit: 'Edit hand ↑', nav: 'Main navigation', close: 'Close', analysis: 'Analysis results',
-    example: 'Try this hand', exampleLink: 'Load an example',
+    home: 'QPDS home', nav: 'Main navigation', close: 'Close', analysis: 'Analysis results',
     continuing: 'Calls a raise (optional)', continuingHint: 'e.g. QQ+, AKs',
     method: 'Equity method', auto: 'Automatic', exact: 'Exact enumeration', sample: 'Monte Carlo', budget: 'Simulation samples',
     autoHint: 'Enumerate small heads-up spots and simulate larger ones.',
@@ -745,9 +693,9 @@ translations.zh.review = {
     manual: '已转为手动练习。可还原决策点并恢复当时的下注限制。',
     edit: '可以修改范围来比较结果。修改牌面或筹码会转为手动练习。',
     sidePot: '此局面涉及边池，仅支持摊牌权益分析。', truncated: '原记录只保留了前 128 次行动。',
-    size: '手牌文件不能超过 1 MB。', examples: '典型练习', choose: '选择一个局面',
-    aces: '翻前 · AA 对抗 KK', draw: '翻牌 · 同花与顺子组合听牌', quads: '河牌 · 公共四条与踢脚牌',
-    turn: '转牌 · 加注后谁会跟注', split: '河牌 · 三人平分公共皇家同花顺',
+    size: '手牌文件不能超过 1 MB。', examples: '典型练习',
+    aces: '翻前 · AA 对抗 KK', draw: '翻牌 · 同时听顺子和同花', quads: '河牌 · 公共四条与踢脚牌',
+    turn: '转牌 · 加注后谁会跟注', split: '河牌 · 三人平分皇家同花顺',
     name: '给局面起个名字', save: '保存局面', saved: '已保存的局面', load: '载入', delete: '删除',
     local: '仅保存在当前浏览器，最多保留最近 20 个局面。', unavailable: '浏览器存储不可用，未更改本地记录。',
     limits: '下注限制（可选）', invested: '本街已经投入', minRaise: '最小完整加注增量', unknown: '未知时留空', canRaise: '允许加注'
@@ -760,10 +708,45 @@ translations.en.review = {
     manual: 'Manual practice. Restore the recorded step to recover its betting limits.',
     edit: 'Change ranges to compare results. Editing cards or stacks switches to manual practice.',
     sidePot: 'Side pot detected. Only showdown equity is available.', truncated: ' Only the first 128 actions were recorded.',
-    size: 'Hand files must be 1 MB or smaller.', examples: 'Practice examples', choose: 'Choose a situation',
+    size: 'Hand files must be 1 MB or smaller.', examples: 'Practice examples',
     aces: 'Preflop · AA versus KK', draw: 'Flop · Flush and straight combo draw', quads: 'River · Board quads and kickers',
     turn: 'Turn · Who calls a raise?', split: 'River · Three-way royal flush chop',
     name: 'Name this situation', save: 'Save', saved: 'Saved situations', load: 'Load', delete: 'Delete',
     local: 'This browser keeps the 20 most recent situations.', unavailable: 'Browser storage unavailable. Your saved list has not changed.',
     limits: 'Betting limits (optional)', invested: 'Already bet this street', minRaise: 'Minimum full raise increment', unknown: 'Leave blank if unknown', canRaise: 'Raising allowed'
+};
+
+translations.zh.table = {
+    selectFlop: '请依次选出三张翻牌。', selectNext: '请选择下一张公共牌。',
+    start: '选两张底牌', hole: '底牌已选好', board: '公共牌', replace: '更换手牌', cancelEdit: '取消修改',
+    one: '再选一张', first: '点选牌面，下方切换花色。', second: '换个花色，就能选对子。',
+    ready: '可直接分析，或再选三张翻牌。', flop: '可直接分析，或再选一张转牌。',
+    turn: '已到转牌，可再选一张河牌。', river: '点已选的牌可更换。',
+    library: '手牌库', guide: '手册', preferences: '设置', example: '看一手示例',
+    suits: '花色', undo: '撤销上一步', new: '重新开始', analyze: '分析手牌',
+    addBoard: '添加公共牌', addTurn: '添加转牌', addRiver: '添加河牌',
+    edit: '修改牌面', summary: '局面详情', explain: '建议依据', profile: '对手画像',
+    bet: '查看行动建议', reprice: '调整下注', cancel: '取消', betTitle: '行动建议',
+    priceIntro: '确认当前底池和跟注额，就能比较不同打法。', compare: '分析行动', done: '完成',
+    stacks: '筹码与位置', conditions: '对手设置', responses: '对手画像与跟注范围', more: '增加对手', fewer: '减少对手',
+    connection: '分析服务地址', useDefault: '使用默认地址', motion: '界面动效',
+    trust: '分析时会发送选中的牌面和必要参数。请只使用信任的服务。',
+    detailsMap: '动作比较与下一张牌', details: '查看动作比较', turnMap: '查看转牌权益图', riverMap: '查看河牌权益图'
+};
+translations.en.table = {
+    selectFlop: 'Pick three cards for the flop.', selectNext: 'Pick the next community card.',
+    start: 'Pick two cards', hole: 'Your hand', board: 'The board', replace: 'Swap a card', cancelEdit: 'Cancel edit',
+    one: 'One more card', first: 'Tap a card. Switch suits below.', second: 'Change suits for a pocket pair.',
+    ready: 'Keep picking to add the flop.', flop: 'The flop is set. Analyze now or pick a turn card.',
+    turn: 'Analyze the turn or add a river card.', river: 'Board complete. Select a card on the table to change it.',
+    library: 'Hands', guide: 'Guide', preferences: 'Settings', example: 'Try an example',
+    suits: 'Suit', undo: 'Undo last change', new: 'New hand', analyze: 'Analyze hand',
+    addBoard: 'Add the flop', addTurn: 'Add the turn', addRiver: 'Add the river',
+    edit: 'Edit cards', summary: 'Hand details', explain: 'Reasoning', profile: 'Opponent read',
+    bet: 'Compare actions', reprice: 'Edit bets', cancel: 'Cancel', betTitle: 'Compare actions',
+    priceIntro: 'Check the pot and the cost of calling to compare your options.', compare: 'Analyze actions', done: 'Done',
+    stacks: 'Stacks & position', conditions: 'Opponents', responses: 'Profile & continuing range', more: 'Add an opponent', fewer: 'Remove an opponent',
+    connection: 'Analysis server', useDefault: 'Use default address', motion: 'Interface motion',
+    trust: 'Analysis sends the selected cards and relevant inputs. Only use a server you trust.',
+    detailsMap: 'Compare actions & next cards', details: 'Compare actions', turnMap: 'Explore turn cards', riverMap: 'Explore river cards'
 };

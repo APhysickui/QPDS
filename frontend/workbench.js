@@ -1,4 +1,4 @@
-import { byId as $, copy, readStorage, writeStorage } from './controls.js';
+import { byId as $, copy, printedCard, readStorage, writeStorage } from './controls.js';
 import { initRanges } from './ranges.js';
 import { parseReplay, validateSituation } from './replay.js';
 
@@ -13,7 +13,7 @@ export const examples = [
     { ...base, hero_cards: ['Ah', 'Qh'], board: ['Ac', '9h', '7h', '2s'], street: 'TURN',
         villain_range: '77+,ATs+,AJo+,KQs', continuing_range: '99,77,AA,AK' },
     { ...base, hero_cards: ['2c', '3d'], board: ['As', 'Ks', 'Qs', 'Js', 'Ts'], street: 'RIVER',
-        num_opponents: 2, can_raise: false },
+        num_opponents: 2, can_raise: false, analysis_mode: 'equity' },
 ];
 
 const storageKey = 'qpds.situations.v1';
@@ -28,7 +28,7 @@ function loadSaved() {
 
 export function initWorkbench({ gather, apply, onError, getState, analyze, validate, translateAction, t }) {
     const syncRanges = initRanges(getState, onError);
-    const steps = $('replayStep'), practice = $('practiceExample'), replayControls = $('replayControls');
+    const steps = $('replayStep'), replayControls = $('replayControls');
     let replay = null;
     let readId = 0;
     let manual = false;
@@ -63,7 +63,6 @@ export function initWorkbench({ gather, apply, onError, getState, analyze, valid
             manual = true;
             describeReplay();
         }
-        practice.value = '';
     }
 
     function leaveReplay() {
@@ -83,7 +82,6 @@ export function initWorkbench({ gather, apply, onError, getState, analyze, valid
             const text = await file.text();
             if (current !== readId) return;
             replay = parseReplay(text);
-            practice.value = '';
             steps.replaceChildren(...replay.decisions.map((_, i) => new Option('', String(i))));
             replayControls.hidden = false;
             showStep(0);
@@ -98,25 +96,39 @@ export function initWorkbench({ gather, apply, onError, getState, analyze, valid
 
     function chooseExample(index) {
         leaveReplay();
-        practice.value = String(index);
         apply(examples[index]);
     }
-    practice.onchange = () => {
-        if (practice.value !== '') chooseExample(Number(practice.value));
+    const titles = ['aces', 'draw', 'quads', 'turn', 'split'];
+    examples.forEach(({hero_cards}, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.example = i;
+        const pair = document.createElement('span');
+        pair.className = 'practice-pair';
+        pair.setAttribute('aria-hidden', 'true');
+        for (const code of hero_cards) {
+            const card = document.createElement('span');
+            card.dataset.suit = code[1];
+            card.textContent = printedCard(code);
+            pair.append(card);
+        }
+        const label = document.createElement('span');
+        label.dataset.i18n = `review.${titles[i]}`;
+        button.append(pair, label);
+        button.onclick = () => chooseExample(i);
+        $('practiceExamples').append(button);
+    });
+    $('heroExample').onclick = () => {
+        chooseExample(1);
+        analyze(false);
     };
-    for (const id of ['heroExample', 'loadExample']) {
-        $(id).onclick = () => {
-            chooseExample(1);
-            $('mainContent').scrollIntoView({block: 'start'});
-            analyze(false);
-        };
-    }
 
     let saved = loadSaved();
     const list = $('savedSituation');
     function renderSaved(index = saved.length - 1) {
         list.replaceChildren(...saved.map((entry, i) => new Option(entry.name, String(i))));
         list.selectedIndex = Math.min(saved.length - 1, index);
+        list.closest('.save-row').hidden = !saved.length;
         list.disabled = $('loadSituation').disabled = $('deleteSituation').disabled = !saved.length;
     }
     function persist(next, index) {
@@ -127,6 +139,7 @@ export function initWorkbench({ gather, apply, onError, getState, analyze, valid
         saved = next;
         renderSaved(index);
         onError('');
+        $('saveNote').hidden = false;
         $('saveNote').textContent = `${t('review.local')} · ${saved.length} / 20`;
         return true;
     }
@@ -141,7 +154,6 @@ export function initWorkbench({ gather, apply, onError, getState, analyze, valid
             const {payload} = saved[list.selectedIndex];
             validateSituation(payload);
             leaveReplay();
-            practice.value = '';
             apply(payload);
         } catch (error) {
             onError(error.message);
@@ -152,5 +164,5 @@ export function initWorkbench({ gather, apply, onError, getState, analyze, valid
         if (i >= 0) persist(saved.filter((_, index) => index !== i), i);
     };
     renderSaved();
-    return { detach, syncRanges, translate: () => { syncRanges(); describeReplay(); } };
+    return { detach, syncRanges, leaveReplay, cancelRead: () => { readId++; }, translate: () => { syncRanges(); describeReplay(); } };
 }

@@ -48,7 +48,9 @@ jobs:
           python - <<'PY'
           from backend.api.app import app
           with app.test_client() as client:
-              for asset in ('/', '/app.js', '/studio.css', '/equity.js', '/assets/fonts/manrope-400.woff2'):
+              for asset in ('/', '/app.js', '/studio.css', '/equity.js', '/assets/fonts/manrope-400.woff2',
+                            '/assets/fonts/noto-serif-headings.woff2', '/assets/fonts/crimson-license.txt',
+                            '/assets/table/ink-s.webp', '/assets/table/grain.webp'):
                   assert client.get(asset).status_code == 200, asset
           PY
 
@@ -93,6 +95,7 @@ jobs:
           python3 scripts/check_api.py http://127.0.0.1:8080 --wait 60
           python3 scripts/check_api.py http://127.0.0.1:3000 --wait 60
           curl -fsS http://127.0.0.1:8080/equity.js > /dev/null
+          curl -fsS http://127.0.0.1:8080/assets/table/ink-h.webp > /dev/null
       - name: Show service logs on failure
         if: failure()
         run: docker compose logs

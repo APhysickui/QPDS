@@ -1,206 +1,246 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="zh" data-motion="off">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>QPDS - Quantitative Poker Decision System</title>
+    <meta name="theme-color" content="#161615">
+    <meta name="description" content="Review Texas Hold’em hands with your cards, optional bets, ranges and conditional next-card equity.">
+    <title>QPDS · 德州扑克手牌分析</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='18' fill='%23f1eee5'/%3E%3Cpath transform='translate(13 -6)' fill-rule='evenodd' fill='%23191816' d='M54 24h11v74H50V69c-5.3 7.9-13.1 11.5-22.1 11.5C11.1 80.5 0 68.9 0 52.4 0 34 12.4 22.7 29.1 22.7c9.6 0 16.8 4.6 20.9 11.4L54 24Zm-4 27.7c0-16.8-8-25.5-17.8-25.5-11.5 0-16 10.5-16 25.9 0 14.7 4.9 25.1 16.2 25.1C41.9 77.2 50 67.9 50 51.7Z'/%3E%3Ccircle cx='86' cy='12' r='6' fill='%23b44830'/%3E%3C/svg%3E">
+    <link rel="preload" href="./assets/table/ink-s.webp" as="image" type="image/webp">
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./workbench.css">
     <link rel="stylesheet" href="./studio.css">
-    <meta name="theme-color" content="#171d16">
-    <meta name="description" content="Review Texas Hold’em hands, compare ranges and explore next-card equity in QPDS.">
 </head>
 <body>
-    <a class="skip-link" href="#mainContent" data-i18n="buttons.skip">跳到牌局输入</a>
+    <svg class="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <symbol id="i-left" viewBox="0 0 24 24"><path d="M21 12H4m6-6-6 6 6 6"/></symbol>
+            <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+            <symbol id="i-restart" viewBox="0 0 24 24"><path d="M3.6 10a8.5 8.5 0 1 1 1.9 7.7M3.6 4v6h6"/></symbol>
+            <symbol id="i-erase" viewBox="0 0 24 24"><path d="M10 5h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a3 3 0 0 1-2.2-.9L2 12l5.8-6.1A3 3 0 0 1 10 5Z"/><path d="m12 9.4 5.2 5.2m0-5.2L12 14.6"/></symbol>
+            <symbol id="i-adjust" viewBox="0 0 24 24"><path d="M3 7h3m4.5 0H21M3 17h10m4.5 0H21"/><circle cx="8.2" cy="7" r="2.3"/><circle cx="15.2" cy="17" r="2.3"/></symbol>
+            <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+            <symbol id="i-file" viewBox="0 0 24 24"><path d="M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5M12 3v12m-5-7 5-5 5 5"/></symbol>
+            <symbol id="i-chip" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="5.8"/><path d="M12 2.5v3.3M12 18v3.5M2.5 12h3.3M18 12h3.5M5.3 5.3l2.3 2.3m8.8 8.8 2.3 2.3m0-13.4-2.3 2.3m-8.8 8.8-2.3 2.3"/></symbol>
+            <symbol id="i-minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+            <symbol id="i-s" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1.2C14.2 5.2 22 8.1 22 13.2c0 5.4-6.6 7.1-9.2 3.1.2 2.7 1.7 4.9 4.1 6H7.1c2.4-1.1 3.9-3.3 4.1-6C8.6 20.3 2 18.6 2 13.2 2 8.1 9.8 5.2 12 1.2Z"/></symbol>
+            <symbol id="i-h" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 22C9.8 18.9 1.4 13.7 1.4 8.1 1.4 1.4 9.3.4 12 6.2 14.7.4 22.6 1.4 22.6 8.1 22.6 13.7 14.2 18.9 12 22Z"/></symbol>
+            <symbol id="i-c" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1.6c5.1 0 6.5 5.8 3.2 9.1 4.4-2.7 8.9 1 7.1 5.6-1.8 4-7.4 3.7-9.5-.6.3 3.3 1.5 5.4 4 6.8H7.2c2.5-1.4 3.7-3.5 4-6.8-2.1 4.3-7.7 4.6-9.5.6-1.8-4.6 2.7-8.3 7.1-5.6C5.5 7.4 6.9 1.6 12 1.6Z"/></symbol>
+            <symbol id="i-d" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .7C15 5.5 17.8 8.9 21.2 12 17.8 15.1 15 18.5 12 23.3 9 18.5 6.2 15.1 2.8 12 6.2 8.9 9 5.5 12 .7Z"/></symbol>
+        </defs>
+    </svg>
+    <a class="skip-link" href="#mainContent" data-i18n="buttons.skip">跳到选牌</a>
     <div class="app">
-        <header class="app-header">
-            <a class="q-brand" href="#" data-i18n-aria="studio.home" aria-label="QPDS 首页"><span class="q-brand-mark" aria-hidden="true">✳</span><span>QPDS<span class="brand-sup" aria-hidden="true"></span></span></a>
-            <span class="q-brand-caption">POKER DECISION<br>STUDIO / 002</span>
-            <nav class="header-buttons" data-i18n-aria="studio.nav" aria-label="主导航">
-                <button id="gameManualBtn" data-i18n="buttons.gameManual">游戏手册</button>
-                <button id="apiConfigBtn" data-i18n="buttons.apiConfig">API</button>
-                <button id="langToggle" class="lang-toggle">English</button>
-                <button id="motionToggle" class="motion-toggle" aria-label="暂停装饰动画" aria-pressed="false">Ⅱ</button>
+        <header class="masthead">
+            <a class="wordmark" href="#mainContent" data-i18n-aria="studio.home">
+                <svg viewBox="0 0 261 99" fill="currentColor" aria-hidden="true">
+                    <defs>
+                        <path id="letter-q" fill-rule="evenodd" d="M54 24h11v74H50V69c-5.3 7.9-13.1 11.5-22.1 11.5C11.1 80.5 0 68.9 0 52.4 0 34 12.4 22.7 29.1 22.7c9.6 0 16.8 4.6 20.9 11.4L54 24Zm-4 27.7c0-16.8-8-25.5-17.8-25.5-11.5 0-16 10.5-16 25.9 0 14.7 4.9 25.1 16.2 25.1C41.9 77.2 50 67.9 50 51.7Z"/>
+                    </defs>
+                    <use href="#letter-q"/>
+                    <use href="#letter-q" transform="translate(135 0) scale(-1 1)"/>
+                    <use href="#letter-q" transform="translate(139 103) scale(1 -1)"/>
+                    <path d="M257.4 28.7 251 39c-2-7.1-8.4-13.5-17.4-13.5-6.3 0-10.7 3.1-10.7 7.6 0 5.9 5.5 8.3 17.9 12.2 11.6 3.3 19.2 7.8 19.2 17.4 0 11.1-10.5 18-24.8 18-9.9 0-18.3-2.8-25.2-7.4l6.4-10.4c3.8 10 11.3 14.9 19.4 14.9 7.4 0 12.2-3.4 12.2-8.2 0-5.8-5.6-8.4-18.2-12.7-12-4.2-18.1-8.3-18.1-17.4 0-10.3 9.2-17 22.9-17 8.3 0 16.5 2.1 22.8 6.2Z"/>
+                </svg>
+            </a>
+            <span class="inscription" lang="en">Texas Hold’em</span>
+            <nav data-i18n-aria="studio.nav">
+                <button type="button" id="libraryButton" data-open="library" aria-haspopup="dialog" data-i18n="table.library"></button>
+                <button type="button" id="gameManualBtn" aria-haspopup="dialog" data-i18n="table.guide"></button>
+                <button type="button" id="settingsButton" data-open="preferences" aria-haspopup="dialog" data-i18n="table.preferences"></button>
+                <button type="button" id="langToggle">EN</button>
             </nav>
         </header>
-        <section class="q-hero" aria-labelledby="heroTitle">
-            <div class="hero-copy">
-                <p class="eyebrow"><span class="status-dot"></span> TEXAS HOLD’EM / HAND REVIEW</p>
-                <h1 id="heroTitle"><span>PLAY THE</span><span class="hero-accent">ODDS<span class="hero-period">.</span></span></h1>
-                <p class="hero-serif">A little less guesswork.</p>
-                <div class="hero-description"><span class="hero-cross">↳</span><p data-i18n="design.heroCopy">把直觉带到牌桌。把判断交给证据。<br>从手牌权益，到下一步选择。</p></div>
-                <div class="hero-actions"><a class="hero-cta" href="#mainContent"><span data-i18n="design.start">进入策略工作室</span><span>↗</span></a><a id="heroReplay" class="hero-link" href="#workbench" data-i18n="design.replay">导入一手牌 ↘</a></div>
-            </div>
-            <div class="probability-art">
-                <span class="art-coordinate coordinate-top">FIG. 01 / A♠ K♠</span>
-                <canvas aria-hidden="true" id="probabilityCanvas"></canvas>
-                <button type="button" class="demo-hand" id="heroExample">
-                    <span aria-hidden="true" class="poster-cards">
-                        <span class="poster-card back-card"><b>K<span>♠</span></b><i>♠</i><b>K<span>♠</span></b></span>
-                        <span class="poster-card face-card"><b>A<span>♠</span></b><i>♠</i><b>A<span>♠</span></b></span>
-                    </span>
-                    <span class="demo-label"><span data-i18n="studio.example">试算这手牌</span> ↗</span>
-                </button>
-                <span class="art-coordinate coordinate-bottom">FLOP — Q♠ J♠ 2♥</span>
-                <span class="art-plus plus-one">+</span><span class="art-plus plus-two">+</span>
-            </div>
-            <div class="hero-foot"><span>QUANTITATIVE POKER DECISION SYSTEM</span><span class="hero-foot-center">INFORMATION IS AN EDGE.</span><a href="#mainContent">SCROLL TO EXPLORE <span>↓</span></a></div>
-        </section>
-        <div class="studio-heading" id="studioHeading" role="region" aria-labelledby="studioTitle"><div><p class="eyebrow">01 / THE WORKSPACE</p><h2 id="studioTitle">THE DECISION ROOM<span>♠</span></h2></div><span class="api-status" id="apiStatusLabel"></span></div>
         <main class="layout" id="mainContent" tabindex="-1">
-            <section class="panel" id="statePanel">
-                <div class="section">
-<div class="panel-section-head"><h2 data-i18n="state.heading">牌局设置</h2><button id="loadExample" type="button" class="example-button"><span data-i18n="studio.exampleLink">载入示例牌局</span> ↘</button></div>
-                    <div class="stage-options" role="radiogroup" data-i18n-aria="analysis.stage" id="streetOptions">
-                        <label data-street="PREFLOP" class="active">
-                            <input type="radio" name="street" value="PREFLOP" checked>
-                            <span data-i18n="streets.PREFLOP">翻前 (Preflop)</span>
-                        </label>
-                        <label data-street="FLOP">
-                            <input type="radio" name="street" value="FLOP">
-                            <span data-i18n="streets.FLOP">翻牌圈 (Flop)</span>
-                        </label>
-                        <label data-street="TURN">
-                            <input type="radio" name="street" value="TURN">
-                            <span data-i18n="streets.TURN">转牌圈 (Turn)</span>
-                        </label>
-                        <label data-street="RIVER">
-                            <input type="radio" name="street" value="RIVER">
-                            <span data-i18n="streets.RIVER">河牌圈 (River)</span>
-                        </label>
+            <section class="table-area" data-i18n-aria="analysis.cards">
+                <div class="table-cards">
+                    <div class="hole-cards" id="heroSlots" role="group" data-i18n-aria="state.hero"></div>
+                    <div class="community" id="boardArea" hidden>
+                        <div class="community-cards" id="boardSlots" role="group" data-i18n-aria="state.board"></div>
                     </div>
+                    <button type="button" id="undoCard" data-i18n-aria="table.undo" disabled><svg class="icon" aria-hidden="true"><use href="#i-erase"/></svg></button>
                 </div>
-
-                <div class="cards-grid">
-                    <div class="section card-panel">
-                        <h3 data-i18n="state.hero">你的底牌</h3>
-                        <div class="card-slots" id="heroSlots"></div>
+                <div class="table-caption" id="tableCaption" hidden>
+                    <span id="stageValue"></span>
+                    <span id="handName"></span>
+                    <button type="button" class="add-board" id="addBoard"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span></span></button>
+                </div>
+            </section>
+            <div class="desk">
+                <div class="review-head">
+                    <button type="button" class="text-action" id="editLoaded">
+                        <svg class="icon" aria-hidden="true"><use href="#i-left"/></svg><span data-i18n="table.edit"></span>
+                    </button>
+                    <h1 data-i18n="review.practice"></h1>
+                    <p id="reviewValues"></p>
+                </div>
+                <div id="replayControls" hidden>
+                    <label><span data-i18n="review.decision"></span><select id="replayStep"></select></label>
+                    <div class="replay-nav">
+                        <button type="button" id="replayPrev" data-i18n="review.prev"></button>
+                        <button type="button" id="replayRestore" data-i18n="review.restore"></button>
+                        <button type="button" id="replayNext" data-i18n="review.next"></button>
                     </div>
-                    <div class="section card-panel">
-                        <h3 data-i18n="state.board">公共牌</h3>
-                        <div class="card-slots" id="boardSlots"></div>
+                    <p id="replayNote" role="status"></p>
+                </div>
+                <section id="statePanel" data-i18n-aria="state.heading">
+                    <div class="section-title">
+                        <h1 id="pickTitle" data-i18n="table.start">选择底牌</h1>
+                        <p class="subtitle" id="pickHint" role="status"></p>
                     </div>
+                    <div class="deck-section" id="deckSection">
+                        <div class="suit-switch" id="suitSwitch" role="group" data-i18n-aria="table.suits"></div>
+                        <div class="deck-grid" id="deckGrid" role="group" data-i18n-aria="deck.heading" aria-describedby="pickHint"></div>
+                    </div>
+                    <div class="action-area">
+                        <button type="button" class="ink-link" id="heroExample"><span data-i18n="table.example"></span></button>
+                        <button type="button" class="ink-link" id="equityButton" disabled>
+                            <span data-i18n="table.analyze"></span>
+                        </button>
+                        <button type="button" class="text-action" id="resetButton" hidden><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg><span data-i18n="table.new"></span></button>
+                        <button type="button" class="text-action" id="cancelEdit" hidden><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg><span data-i18n="table.cancelEdit"></span></button>
+                    </div>
+                </section>
+                <div class="loading" id="loading" role="status">
+                    <span class="spinner" aria-hidden="true"></span><span data-i18n="loading"></span>
+                    <button type="button" id="cancelRequest" data-i18n="table.cancel"></button>
                 </div>
-
-                <div class="section deck-section" id="deckSection">
-                    <h3 data-i18n="deck.heading">牌堆（点击选牌）</h3>
-                    <p class="deck-hint" data-i18n="deck.hint">先点击空槽再点选卡牌；已选卡牌会自动灰化，点击槽位右上角可清除。</p>
-                    <div class="deck-grid" id="deckGrid" role="group" data-i18n-aria="deck.heading"></div>
-                </div>
-
-                <div class="section">
-                    <h3 data-i18n="state.parameters">筹码与参数</h3>
-                    <div class="inputs-grid">
-                        <label class="field-label">
-                            <span data-i18n="fields.pot">底池大小</span>
-                            <input type="number" id="potInput" aria-describedby="potPreview" required max="1000000000" min="0" step="0.01" value="100" data-i18n-placeholder="placeholders.pot">
-                        </label>
-                        <label class="field-label">
-                            <span data-i18n="fields.toCall">需要跟注</span>
-                            <input type="number" id="toCallInput" aria-describedby="potPreview" required max="1000000000" min="0" step="0.01" value="10" data-i18n-placeholder="placeholders.toCall">
-                        </label>
-                        <p id="potPreview" class="pot-preview"></p>
-                        <label class="field-label">
-                            <span data-i18n="fields.heroStack">你的筹码</span>
-                            <input type="number" id="heroStackInput" required max="1000000000" min="0" step="0.01" value="500" data-i18n-placeholder="placeholders.heroStack">
-                        </label>
-                        <label class="field-label">
-                            <span data-i18n="fields.villainStack">对手筹码</span>
-                            <input type="number" id="villainStackInput" required max="1000000000" min="0" step="0.01" value="500" data-i18n-placeholder="placeholders.villainStack">
-                        </label>
-                        <label class="field-label">
-                            <span data-i18n="fields.numOpponents">在局对手数</span>
-                            <input type="number" id="numOpponentsInput" min="1" max="8" value="1">
-                        </label>
-                        <label class="field-label">
-                            <span data-i18n="fields.position">你的位置</span>
-                            <select id="positionSelect"></select>
-                            <small class="field-help" id="positionHint"></small>
-                        </label>
-                        <label class="field-label range-field">
-                            <span data-i18n="fields.villainRange">对手范围</span>
-                            <input type="text" id="rangeInput" data-i18n-aria="fields.villainRange" maxlength="2048" autocapitalize="off" spellcheck="false" autocomplete="off" aria-describedby="rangeCount" data-i18n-placeholder="placeholders.villainRange" placeholder="AA,KK,QQ,AKs">
-                            <small id="rangeCount" class="field-help" aria-live="polite"></small>
-                        </label>
-                        <label class="field-label range-field">
-                            <span data-i18n="studio.continuing"></span>
-                            <input type="text" id="continuingRange" data-i18n-aria="studio.continuing" maxlength="2048" autocapitalize="off" spellcheck="false" autocomplete="off" aria-describedby="continuingCount" data-i18n-placeholder="studio.continuingHint">
-                            <small id="continuingCount" class="field-help" aria-live="polite"></small>
-                        </label>
-                        <div class="field-label opponent-inline" id="opponentInline">
-                            <div class="opponent-inline-text">
-                                <span data-i18n="opponent.heading">对手建模</span>
-                                <small class="inline-copy" data-i18n="opponent.calloutHint">梳理对手打法画像,系统会即时刷新策略解读</small>
-                            </div>
-                            <button class="callout-button" id="opponentInlineBtn" data-i18n="buttons.opponentConfig">配置对手画像</button>
+                <section id="analysisPanel" aria-busy="false" tabindex="-1" data-i18n-aria="studio.analysis" hidden>
+                    <div class="result-nav">
+                        <button type="button" class="text-action" id="editCards"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg><span data-i18n="table.edit"></span></button>
+                        <button type="button" class="text-action" id="newHand"><svg class="icon" aria-hidden="true"><use href="#i-restart"/></svg><span data-i18n="table.new"></span></button>
+                    </div>
+                    <h1 class="sr-only" data-i18n="studio.analysis"></h1>
+                    <div id="analysisNotice" role="status" class="sr-only"></div>
+                    <div class="result-banner" id="resultBanner" style="display: none;">
+                        <div class="analysis-metric">
+                            <span class="analysis-metric-label" id="resultLabel" data-i18n="result.action">推荐行动</span>
+                            <div class="analysis-metric-value" id="actionValue">-</div>
+                        </div>
+                        <div class="analysis-metric">
+                            <span class="analysis-metric-label" data-i18n="result.confidence">建议稳定性</span>
+                            <div class="analysis-metric-value" id="confidenceValue">-</div>
+                        </div>
+                        <div class="analysis-metric">
+                            <span class="analysis-metric-label" data-i18n="result.ev">估算 EV</span>
+                            <div class="analysis-metric-value" id="evValue">-</div>
                         </div>
                     </div>
-
-                    <div class="slider-row">
-                        <span data-i18n="risk.conservative">保守</span>
-                        <input type="range" id="riskSlider" min="0" max="10" value="5" data-i18n-aria="analysis.risk">
-                        <span data-i18n="risk.aggressive">激进</span>
-                        <strong id="riskValue">5</strong>
-                    </div>
-                </div>
-
-                <div id="workbench">
-                    <details class="range-editor">
-                        <summary><span data-i18n="review.editor">对手范围编辑器</span><small>13 × 13</small></summary>
-                        <p data-i18n="review.gridHint"></p>
-                        <div class="range-presets">
-                            <button type="button" data-range="TT+,AQs+,AKo">TT+, AQs+, AKo</button>
-                            <button type="button" data-range="22+">22+</button>
-                            <button type="button" data-range="A2s+">A2s+</button>
-                            <button type="button" id="clearRange" data-i18n="review.clear"></button>
+                    <div id="equityReport" hidden></div>
+                    <details class="report-details" id="fullReport">
+                        <summary><span id="fullReportLabel"></span></summary>
+                        <div id="reportTabs" role="tablist" data-i18n-aria="studio.analysis" hidden>
+                            <button id="actionTab" role="tab" type="button" aria-controls="strategySnapshot"></button>
+                            <button id="runoutTab" role="tab" type="button" aria-controls="runoutReport"></button>
                         </div>
-                        <div class="range-grid" id="rangeGrid" role="group"></div>
-                    </details>
-                    <details class="practice">
-                        <summary><span data-i18n="review.practice">复盘与练习</span><small>REVIEW / PRACTICE</small></summary>
-                        <div class="practice-body">
-                            <label><span data-i18n="review.import"></span><input id="historyFile" type="file" accept="application/json,.json" aria-describedby="fileHint"></label>
-                            <p id="fileHint" data-i18n="review.privacy"></p>
-                            <div id="replayControls" hidden>
-                                <label><span data-i18n="review.decision"></span><select id="replayStep"></select></label>
-                                <div class="replay-nav">
-                                    <button type="button" id="replayPrev" data-i18n="review.prev"></button>
-                                    <button type="button" id="replayRestore" data-i18n="review.restore"></button>
-                                    <button type="button" id="replayNext" data-i18n="review.next"></button>
+                        <div class="strategy-snapshot" id="strategySnapshot">
+                            <div class="strategy-meta">
+                                <div class="strategy-meta-item">
+                                    <span data-i18n="result.breakEven">盈亏平衡权益</span>
+                                    <strong id="breakEvenValue">-</strong>
                                 </div>
-                                <p id="replayNote" role="status"></p>
+                                <div class="strategy-meta-item">
+                                    <span data-i18n="result.model">策略模型</span>
+                                    <strong id="strategyModelValue" data-i18n="result.approximation">范围假设下的近似策略</strong>
+                                </div>
                             </div>
-                            <label><span data-i18n="review.examples"></span>
-                                <select id="practiceExample">
-                                    <option value="" data-i18n="review.choose"></option>
-                                    <option value="0" data-i18n="review.aces"></option>
-                                    <option value="1" data-i18n="review.draw"></option>
-                                    <option value="2" data-i18n="review.quads"></option>
-                                    <option value="3" data-i18n="review.turn"></option>
-                                    <option value="4" data-i18n="review.split"></option>
-                                </select>
-                            </label>
-                            <div class="save-row">
-                                <input id="situationName" maxlength="40" data-i18n-aria="review.name" data-i18n-placeholder="review.name">
-                                <button id="saveSituation" type="button" data-i18n="review.save"></button>
-                            </div>
-                            <div class="save-row">
-                                <select id="savedSituation" data-i18n-aria="review.saved"></select>
-                                <button id="loadSituation" type="button" data-i18n="review.load"></button>
-                                <button id="deleteSituation" type="button" data-i18n="review.delete"></button>
-                            </div>
-                            <p id="saveNote" role="status" data-i18n="review.local"></p>
+                            <div class="strategy-distribution" id="strategyDistribution"></div>
+                            <p class="strategy-note" data-i18n="result.approximationNote">动作频率用于表达策略混合，不代表完整无限注德州已被精确求解。</p>
                         </div>
+                        <div id="runoutReport" hidden></div>
                     </details>
-                    <details class="betting-limits">
-                        <summary><span data-i18n="review.limits">下注限制</span><small>BETTING LIMITS</small></summary>
-                        <div class="limit-fields">
-                            <label><span data-i18n="review.invested"></span><input id="heroBetInput" type="number" min="0" max="1000000000" step="0.01" value="0"></label>
-                            <label><span data-i18n="review.minRaise"></span><input id="minRaiseInput" type="number" min="0.01" max="1000000000" step="0.01" data-i18n-placeholder="review.unknown"></label>
-                            <label class="check-label"><input id="canRaiseInput" type="checkbox" checked><span data-i18n="review.canRaise"></span></label>
-                        </div>
-                    </details>
+                    <div class="report-tools">
+                        <button id="analysisSummaryBtn"><span data-i18n="table.summary"></span></button>
+                        <button id="analysisStrategyBtn"><span data-i18n="table.explain"></span></button>
+                        <button id="analysisOpponentBtn"><span data-i18n="table.profile"></span></button>
+                    </div>
+                </section>
+                <div class="hand-tools" id="handTools">
+                    <button type="button" id="conditionsButton" data-open="conditions" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-adjust"/></svg><span id="opponentLine"></span></button>
+                    <button type="button" id="wagerButton" data-open="price" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#i-chip"/></svg><span data-i18n="table.bet"></span></button>
                 </div>
+                <p id="sidePotNotice" role="status" data-i18n="review.sidePot" hidden></p>
+                <div id="errorBox" class="error-box" role="alert"></div>
+            </div>
+        </main>
+    </div>
+    <dialog id="library" class="drawer practice" aria-labelledby="libraryTitle">
+        <div class="drawer-head">
+            <h2 id="libraryTitle" data-i18n="table.library"></h2>
+            <button type="button" class="close-button" data-close data-i18n-aria="studio.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="drawer-body">
+            <div class="practice-body">
+                <div class="save-row">
+                    <input id="situationName" maxlength="40" data-i18n-aria="review.name" data-i18n-placeholder="review.name">
+                    <button id="saveSituation" type="button" data-i18n="review.save"></button>
+                </div>
+                <div class="save-row">
+                    <select id="savedSituation" data-i18n-aria="review.saved"></select>
+                    <button id="loadSituation" type="button" data-i18n="review.load"></button>
+                    <button id="deleteSituation" type="button" data-i18n="review.delete"></button>
+                </div>
+                <p id="saveNote" role="status" data-i18n="review.local"></p>
+                <section aria-labelledby="examplesTitle">
+                    <h3 id="examplesTitle" data-i18n="review.examples"></h3>
+                    <div id="practiceExamples"></div>
+                </section>
+                <label class="import-control">
+                    <svg aria-hidden="true" class="icon"><use href="#i-file"/></svg>
+                    <span data-i18n="review.import"></span>
+                    <input class="sr-only" id="historyFile" type="file" accept="application/json,.json" aria-describedby="fileHint">
+                </label>
+                <p id="fileHint" data-i18n="review.privacy"></p>
+            </div>
+        </div>
+        <div class="drawer-error" role="alert" hidden></div>
+    </dialog>
+    <dialog id="conditions" class="drawer" aria-labelledby="conditionsTitle">
+        <div class="drawer-head">
+            <h2 id="conditionsTitle" data-i18n="table.conditions"></h2>
+            <button type="button" class="close-button" data-close data-i18n-aria="studio.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="drawer-body">
+            <div class="stepper">
+                <label for="numOpponentsInput" data-i18n="fields.numOpponents"></label>
+                <button id="fewer" data-i18n-aria="table.fewer"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+                <input type="number" id="numOpponentsInput" min="1" max="8" value="1" inputmode="numeric">
+                <button id="more" data-i18n-aria="table.more"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+            </div>
+            <label class="field-label range-field">
+                <span data-i18n="fields.villainRange">对手范围</span>
+                <input type="text" id="rangeInput" data-i18n-aria="fields.villainRange" maxlength="2048" autocapitalize="off" spellcheck="false" autocomplete="off" aria-describedby="rangeCount" data-i18n-placeholder="placeholders.villainRange" placeholder="AA,KK,QQ,AKs">
+                <small id="rangeCount" class="field-help" aria-live="polite"></small>
+            </label>
+            <details class="range-editor">
+                <summary><span data-i18n="review.editor">对手范围编辑器</span><small>13 × 13</small></summary>
+                <p data-i18n="review.gridHint"></p>
+                <div class="range-presets">
+                    <button type="button" data-range="TT+,AQs+,AKo">TT+, AQs+, AKo</button>
+                    <button type="button" data-range="22+">22+</button>
+                    <button type="button" data-range="A2s+">A2s+</button>
+                    <button type="button" id="clearRange" data-i18n="review.clear"></button>
+                </div>
+                <div class="range-grid" id="rangeGrid" role="group"></div>
+            </details>
+            <details id="responseSetup">
+                <summary data-i18n="table.responses"></summary>
+                <label class="field-label range-field">
+                    <span data-i18n="studio.continuing"></span>
+                    <input type="text" id="continuingRange" data-i18n-aria="studio.continuing" maxlength="2048" autocapitalize="off" spellcheck="false" autocomplete="off" aria-describedby="continuingCount" data-i18n-placeholder="studio.continuingHint">
+                    <small id="continuingCount" class="field-help" aria-live="polite"></small>
+                </label>
+                <div class="field-label opponent-inline" id="opponentInline">
+                    <div class="opponent-inline-text">
+                        <span data-i18n="opponent.heading">对手建模</span>
+                        <small class="inline-copy" data-i18n="opponent.calloutHint">梳理对手打法画像,系统会即时刷新策略解读</small>
+                    </div>
+                    <button class="callout-button" id="opponentInlineBtn" data-i18n="buttons.opponentConfig">配置对手画像</button>
+                </div>
+            </details>
+            <details>
+                <summary data-i18n="studio.method"></summary>
                 <div class="calculation-settings">
                     <label class="field-label"><span data-i18n="studio.method"></span>
                         <select id="methodSelect">
@@ -219,72 +259,96 @@
                     </label>
                     <p class="field-help" id="methodHint"></p>
                 </div>
-                <p id="sidePotNotice" class="side-pot-notice" role="status" data-i18n="review.sidePot" hidden></p>
-
-                <div class="button-group">
-                    <button id="recommendButton" data-i18n="buttons.recommend">获取决策建议</button>
-                    <button id="equityButton" data-i18n="buttons.equity">仅计算权益</button>
-                    <button id="resetButton" class="ghost" data-i18n="buttons.reset">重置牌面</button>
+            </details>
+            <button type="button" class="primary" id="applyConditions" data-i18n="table.done"></button>
+        </div>
+        <div class="drawer-error" role="alert" hidden></div>
+    </dialog>
+    <dialog id="price" class="drawer" aria-labelledby="priceTitle">
+        <div class="drawer-head">
+            <h2 id="priceTitle" data-i18n="table.betTitle"></h2>
+            <button type="button" class="close-button" data-close data-i18n-aria="studio.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="drawer-body">
+            <p class="drawer-copy" data-i18n="table.priceIntro"></p>
+            <div class="form-pair">
+                <label class="field-label">
+                    <span data-i18n="fields.pot">底池大小</span>
+                    <input type="number" id="potInput" aria-describedby="potPreview" required max="1000000000" min="0" step="0.01" value="100" data-i18n-placeholder="placeholders.pot">
+                </label>
+                <label class="field-label">
+                    <span data-i18n="fields.toCall">需要跟注</span>
+                    <input type="number" id="toCallInput" aria-describedby="potPreview" required max="1000000000" min="0" step="0.01" value="10" data-i18n-placeholder="placeholders.toCall">
+                </label>
+            </div>
+            <p id="potPreview" class="pot-preview"></p>
+            <details>
+                <summary><span data-i18n="table.stacks"></span><small id="stackPreview"></small></summary>
+                <div class="form-pair">
+                    <label class="field-label">
+                        <span data-i18n="fields.heroStack">你的筹码</span>
+                        <input type="number" id="heroStackInput" required max="1000000000" min="0" step="0.01" value="500" data-i18n-placeholder="placeholders.heroStack">
+                    </label>
+                    <label class="field-label">
+                        <span data-i18n="fields.villainStack">对手筹码</span>
+                        <input type="number" id="villainStackInput" required max="1000000000" min="0" step="0.01" value="500" data-i18n-placeholder="placeholders.villainStack">
+                    </label>
                 </div>
-
-                <div class="error-box" id="errorBox" role="alert" aria-live="assertive"></div>
-            </section>
-            <section class="analysis-panel" id="analysisPanel" tabindex="-1" data-i18n-aria="studio.analysis"><div class="analysis-label"><span>THE READOUT</span><a href="#mainContent" data-i18n="studio.edit"></a></div><div class="analysis-silhouette"><span class="readout-suit">♠</span><h2>EVERY HAND.<br>A NEW ANGLE.</h2><p data-i18n="design.readout">选好牌面，看看数字怎么说。</p></div>
-                <div class="loading" id="loading" role="status">
-                    <div class="spinner"></div>
-                    <span data-i18n="loading">正在为你量化牌局...</span>
+                <label class="field-label">
+                    <span data-i18n="fields.position">你的位置</span>
+                    <select id="positionSelect" aria-describedby="positionHint"></select>
+                    <small class="field-help" id="positionHint"></small>
+                </label>
+                <div class="risk-label"><span data-i18n="analysis.risk"></span><strong id="riskMetricValue"></strong></div>
+                <div class="slider-row">
+                    <span data-i18n="risk.conservative">保守</span>
+                    <input type="range" id="riskSlider" min="0" max="10" value="5" data-i18n-aria="analysis.risk">
+                    <span data-i18n="risk.aggressive">激进</span>
+                    <strong id="riskValue">5</strong>
                 </div>
-
-                <div id="analysisNotice" role="status" class="sr-only"></div>
-                <div class="analysis-top">
-                    <div class="analysis-metric">
-                        <span class="analysis-metric-label" data-i18n="analysis.stage">当前阶段</span>
-                        <div class="analysis-metric-value" id="stageValue">-</div>
-                    </div>
-                    <div class="analysis-metric">
-                        <span class="analysis-metric-label" data-i18n="analysis.risk">风险偏好</span>
-                        <div class="analysis-metric-value" id="riskMetricValue">-</div>
-                    </div>
-                    <div class="result-banner" id="resultBanner" style="display: none;">
-                        <div class="analysis-metric">
-                            <span class="analysis-metric-label" id="resultLabel" data-i18n="result.action">推荐行动</span>
-                            <div class="analysis-metric-value" id="actionValue">-</div>
-                        </div>
-                        <div class="analysis-metric">
-                            <span class="analysis-metric-label" data-i18n="result.confidence">置信度</span>
-                            <div class="analysis-metric-value" id="confidenceValue">-</div>
-                        </div>
-                        <div class="analysis-metric">
-                            <span class="analysis-metric-label" data-i18n="result.ev">预期盈利</span>
-                            <div class="analysis-metric-value" id="evValue">-</div>
-                        </div>
-                    </div>
+            </details>
+            <details class="betting-limits">
+                <summary><span data-i18n="review.limits">下注限制</span></summary>
+                <div class="limit-fields">
+                    <label><span data-i18n="review.invested"></span><input id="heroBetInput" type="number" min="0" max="1000000000" step="0.01" value="0"></label>
+                    <label><span data-i18n="review.minRaise"></span><input id="minRaiseInput" type="number" min="0.01" max="1000000000" step="0.01" data-i18n-placeholder="review.unknown"></label>
+                    <label class="check-label"><input id="canRaiseInput" type="checkbox" checked><span data-i18n="review.canRaise"></span></label>
                 </div>
-
-                <div id="equityReport" hidden></div>
-                <div id="reportTabs" role="tablist" data-i18n-aria="studio.analysis" hidden>
-                    <button id="actionTab" role="tab" type="button" aria-controls="strategySnapshot"></button>
-                    <button id="runoutTab" role="tab" type="button" aria-controls="runoutReport"></button>
-                </div>
-                <div class="strategy-snapshot" id="strategySnapshot">
-                    <div class="strategy-meta">
-                        <div class="strategy-meta-item">
-                            <span data-i18n="result.breakEven">盈亏平衡权益</span>
-                            <strong id="breakEvenValue">-</strong>
-                        </div>
-                        <div class="strategy-meta-item">
-                            <span data-i18n="result.model">策略模型</span>
-                            <strong id="strategyModelValue" data-i18n="result.approximation">范围假设下的近似策略</strong>
-                        </div>
-                    </div>
-                    <div class="strategy-distribution" id="strategyDistribution"></div>
-                    <p class="strategy-note" data-i18n="result.approximationNote">动作频率用于表达策略混合，不代表完整无限注德州已被精确求解。</p>
-                </div>
-
-                <div id="runoutReport" hidden></div>
-                <div class="analysis-overview">
+            </details>
+            <div class="drawer-actions">
+                <button id="onlyEquity" class="plain-center" data-i18n="buttons.equity"></button>
+                <button class="primary" id="recommendButton" data-i18n="table.compare"></button>
+            </div>
+        </div>
+        <div class="drawer-error" role="alert" hidden></div>
+    </dialog>
+    <dialog id="preferences" class="drawer" aria-labelledby="preferencesTitle">
+        <div class="drawer-head">
+            <h2 id="preferencesTitle" data-i18n="table.preferences"></h2>
+            <button type="button" class="close-button" data-close data-i18n-aria="studio.close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="drawer-body">
+            <div class="pref-line"><span data-i18n="table.motion"></span><button id="motionToggle" role="switch" aria-checked="true" data-i18n-aria="table.motion"></button></div>
+            <label class="field-label"><span data-i18n="table.connection"></span><input id="apiBaseInput" type="url" autocomplete="off" spellcheck="false" inputmode="url" aria-describedby="apiStatusLabel"></label>
+            <p id="apiStatusLabel" class="field-help"></p>
+            <p class="drawer-copy" data-i18n="table.trust"></p>
+            <div class="drawer-actions">
+                <button id="useDefault" type="button" class="plain-center" data-i18n="table.useDefault"></button>
+                <button id="apiConfigBtn" type="button" class="primary" data-i18n="table.done"></button>
+            </div>
+            <a id="pokerCompanion" href="https://aphysickui.github.io/DPoker/" data-i18n="design.poker">DPoker ↗</a>
+        </div>
+        <div class="drawer-error" role="alert" hidden></div>
+    </dialog>
+    <div class="modal-overlay" id="analysisSummaryModal" role="dialog" aria-modal="true" aria-labelledby="analysisSummaryTitle">
+        <div class="modal-content wide">
+            <div class="modal-header">
+                <h2 class="modal-title" id="analysisSummaryTitle" data-i18n="analysisModal.summaryTitle">当前输入概览</h2>
+                <button class="modal-close" id="closeAnalysisSummary" data-i18n-aria="studio.close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="analysis-box">
                     <div class="overview-card">
-                        <div class="overview-title" data-i18n="analysis.quick.cards">牌面概览</div>
                         <div class="overview-items">
                             <div class="overview-item">
                                 <span data-i18n="analysis.hero">你的底牌</span>
@@ -296,115 +360,11 @@
                             </div>
                         </div>
                     </div>
-                    <div class="overview-actions">
-                        <button class="overview-button" id="analysisSummaryBtn">
-                            <span data-i18n="analysis.quick.summary">查看输入总览</span>
-                        </button>
-                        <button class="overview-button" id="analysisStrategyBtn">
-                            <span data-i18n="analysis.quick.strategy">策略解读详情</span>
-                        </button>
-                        <button class="overview-button" id="analysisOpponentBtn">
-                            <span data-i18n="analysis.quick.opponent">对手画像洞察</span>
-                        </button>
-                    </div>
-                </div>
-            </section>
-        </main>
-        <details class="learning-library"><summary><span>02 / KEEP LEARNING</span><strong data-i18n="design.learn">规则与策略，随手查阅。</strong><i>↗</i></summary>            <section class="panel" id="lessonPanel">
-                <h2 data-i18n="lesson.heading">无限注德州扑克：规则速览</h2>
-
-                <div class="beginner-tip" id="beginnerTip">
-                    <h3 data-i18n="beginner.title">🚀 新手快速入门</h3>
-                    <div class="tip-content">
-                        <p data-i18n="beginner.intro">第一次使用？按以下步骤开始：</p>
-                        <ol class="beginner-steps">
-                            <li data-i18n="beginner.step1">选择底牌：点击左边"你的底牌"区域的空槽，然后从下方牌堆选择两张牌</li>
-                            <li data-i18n="beginner.step2">设置阶段：选择当前游戏阶段（建议新手从"翻前"开始）</li>
-                            <li data-i18n="beginner.step3">输入参数：设置底池100、跟注20、双方筹码各500</li>
-                            <li data-i18n="beginner.step4">选择位置：如不确定选择"按钮位(BTN)"</li>
-                            <li data-i18n="beginner.step5">获取建议：点击"获取决策建议"查看推荐行动</li>
-                        </ol>
-                        <button class="dismiss-tip" id="dismissTip" data-i18n="beginner.dismiss">我知道了</button>
-                    </div>
-                </div>
-
-                <div class="lesson-list">
-                    <div class="lesson-item">
-                        <strong data-i18n="lesson.goal.title">核心目标</strong>
-                        <span data-i18n="lesson.goal.copy">通过摊牌赢得最大成手牌，或让所有对手弃牌，夺取底池。</span>
-                    </div>
-                    <div class="lesson-item">
-                        <strong data-i18n="lesson.structure.title">一局流程</strong>
-                        <span data-i18n="lesson.structure.copy">两张底牌起手，盲注做底，公共牌依次翻牌圈、转牌圈、河牌圈亮出，最多四轮下注。</span>
-                    </div>
-                    <div class="lesson-item">
-                        <strong data-i18n="lesson.position.title">位置与信息</strong>
-                        <span data-i18n="lesson.position.copy">按钮位最后行动优势最大，盲注位置翻牌后需率先行动。</span>
-                    </div>
-                    <div class="lesson-item">
-                        <strong data-i18n="lesson.strategy.title">量化思维</strong>
-                        <span data-i18n="lesson.strategy.copy">胜率、底池赔率、风险偏好共同驱动决策，保持纪律，避免情绪化。</span>
-                    </div>
-                </div>
-
-                <div class="cheatsheet">
-                    <h3 data-i18n="lesson.cheatsheet.title">牌桌速查宝典</h3>
-                    <div class="cheatsheet-grid">
-                        <div class="cheatsheet-card">
-                            <div class="cheatsheet-label" data-i18n="lesson.cheatsheet.preflop">翻前口令</div>
-                            <ul>
-                                <li data-i18n="lesson.cheatsheet.preflop1">按钮位 3x 开局，宽松偷盲</li>
-                                <li data-i18n="lesson.cheatsheet.preflop2">前位紧凶：顶级对子 + 强同花连牌</li>
-                                <li data-i18n="lesson.cheatsheet.preflop3">大盲防守：赔率 ≥ 3:1 才跟注</li>
-                            </ul>
-                        </div>
-                        <div class="cheatsheet-card">
-                            <div class="cheatsheet-label" data-i18n="lesson.cheatsheet.flop">翻牌读牌</div>
-                            <ul>
-                                <li data-i18n="lesson.cheatsheet.flop1">干燥板：中等对子可持续下注</li>
-                                <li data-i18n="lesson.cheatsheet.flop2">湿润板：优先保护，减小下注尺度</li>
-                                <li data-i18n="lesson.cheatsheet.flop3">中顺/同花听牌：计算补牌 ×4 概率</li>
-                            </ul>
-                        </div>
-                        <div class="cheatsheet-card">
-                            <div class="cheatsheet-label" data-i18n="lesson.cheatsheet.turn">转牌决策</div>
-                            <ul>
-                                <li data-i18n="lesson.cheatsheet.turn1">SPR &lt; 1.5：牌力够强可直接投入</li>
-                                <li data-i18n="lesson.cheatsheet.turn2">对手加注 => 评估范围优势是否反转</li>
-                                <li data-i18n="lesson.cheatsheet.turn3">半诈唬需保证弃牌率 × 底池 ≥ 成本</li>
-                            </ul>
-                        </div>
-                        <div class="cheatsheet-card">
-                            <div class="cheatsheet-label" data-i18n="lesson.cheatsheet.river">河牌执行</div>
-                            <ul>
-                                <li data-i18n="lesson.cheatsheet.river1">价值下注：能被更差的牌跟注？</li>
-                                <li data-i18n="lesson.cheatsheet.river2">精准诈唬：代表强牌 + 阻断对手关键牌</li>
-                                <li data-i18n="lesson.cheatsheet.river3">错过听牌 → 权衡弃牌率 / 摊牌价值</li>
-                            </ul>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-</details>
-        <footer class="studio-footer"><a class="q-brand" href="#"><span>QPDS™</span></a><span>THINK CLEAR. PLAY BETTER.</span><a id="pokerCompanion" href="https://aphysickui.github.io/DPoker/" data-i18n="design.poker">去 DPoker，和朋友开一桌 ↗</a></footer>
-    </div>
-
-    <div class="modal-overlay" id="analysisSummaryModal" role="dialog" aria-modal="true" aria-labelledby="analysisSummaryTitle">
-        <div class="modal-content wide">
-            <div class="modal-header">
-                <h2 class="modal-title" id="analysisSummaryTitle" data-i18n="analysisModal.summaryTitle">当前输入概览</h2>
-                <button class="modal-close" id="closeAnalysisSummary" data-i18n-aria="studio.close">&times;</button>
-            </div>
-            <div class="modal-body">
-                <div class="analysis-box">
-                    <div class="analysis-box-title" data-i18n="summary.heading">当前输入概览</div>
                     <div class="summary-grid" id="summaryGrid"></div>
                 </div>
             </div>
         </div>
     </div>
-
     <div class="modal-overlay" id="analysisStrategyModal" role="dialog" aria-modal="true" aria-labelledby="analysisStrategyTitle">
         <div class="modal-content wide">
             <div class="modal-header">
@@ -413,7 +373,6 @@
             </div>
             <div class="modal-body">
                 <div class="analysis-box">
-                    <div class="analysis-box-title" data-i18n="analysis.explanation">策略解读</div>
                     <div class="explanation-box" id="explanationBox" style="display: none;"></div>
                 </div>
                 <div class="analysis-box">
@@ -427,7 +386,6 @@
             </div>
         </div>
     </div>
-
     <div class="modal-overlay" id="analysisOpponentModal" role="dialog" aria-modal="true" aria-labelledby="analysisOpponentTitle">
         <div class="modal-content wide">
             <div class="modal-header">
@@ -470,7 +428,6 @@
             </div>
         </div>
     </div>
-
     <!-- 游戏手册模态框 -->
     <div class="modal-overlay" id="gameManualModal" role="dialog" aria-modal="true" aria-labelledby="gameManualTitle">
         <div class="modal-content">
@@ -478,12 +435,82 @@
                 <h2 class="modal-title" id="gameManualTitle" data-i18n="manual.title">德州扑克游戏手册</h2>
                 <button class="modal-close" id="closeManualBtn" data-i18n-aria="studio.close">&times;</button>
             </div>
-
+            <details class="guide">
+                <summary data-i18n="design.learn"></summary>
+                <section class="panel" id="lessonPanel">
+                    <h2 data-i18n="beginner.title">快速入门</h2>
+                    <div class="tip-content">
+                        <ol class="beginner-steps">
+                            <li data-i18n="beginner.step1"></li>
+                            <li data-i18n="beginner.step2"></li>
+                            <li data-i18n="beginner.step3"></li>
+                            <li data-i18n="beginner.step4"></li>
+                            <li data-i18n="beginner.step5"></li>
+                        </ol>
+                        <p data-i18n="beginner.keys"></p>
+                    </div>
+                    <h2 data-i18n="lesson.heading">无限注德州扑克规则速览</h2>
+                    <div class="lesson-list">
+                        <div class="lesson-item">
+                            <strong data-i18n="lesson.goal.title">核心目标</strong>
+                            <span data-i18n="lesson.goal.copy">通过摊牌赢得最大成手牌，或让所有对手弃牌，夺取底池。</span>
+                        </div>
+                        <div class="lesson-item">
+                            <strong data-i18n="lesson.structure.title">一局流程</strong>
+                            <span data-i18n="lesson.structure.copy">两张底牌起手，盲注做底，公共牌依次翻牌圈、转牌圈、河牌圈亮出，最多四轮下注。</span>
+                        </div>
+                        <div class="lesson-item">
+                            <strong data-i18n="lesson.position.title">位置与信息</strong>
+                            <span data-i18n="lesson.position.copy">按钮位最后行动优势最大，盲注位置翻牌后需率先行动。</span>
+                        </div>
+                        <div class="lesson-item">
+                            <strong data-i18n="lesson.strategy.title">量化思维</strong>
+                            <span data-i18n="lesson.strategy.copy">胜率、底池赔率、风险偏好共同驱动决策，保持纪律，避免情绪化。</span>
+                        </div>
+                    </div>
+                    <div class="cheatsheet">
+                        <h3 data-i18n="lesson.cheatsheet.title">牌桌速查宝典</h3>
+                        <div class="cheatsheet-grid">
+                            <div class="cheatsheet-card">
+                                <div class="cheatsheet-label" data-i18n="lesson.cheatsheet.preflop">翻前口令</div>
+                                <ul>
+                                    <li data-i18n="lesson.cheatsheet.preflop1">按钮位 3x 开局，宽松偷盲</li>
+                                    <li data-i18n="lesson.cheatsheet.preflop2">前位紧凶：顶级对子 + 强同花连牌</li>
+                                    <li data-i18n="lesson.cheatsheet.preflop3">大盲防守：赔率 ≥ 3:1 才跟注</li>
+                                </ul>
+                            </div>
+                            <div class="cheatsheet-card">
+                                <div class="cheatsheet-label" data-i18n="lesson.cheatsheet.flop">翻牌读牌</div>
+                                <ul>
+                                    <li data-i18n="lesson.cheatsheet.flop1">干燥板：中等对子可持续下注</li>
+                                    <li data-i18n="lesson.cheatsheet.flop2">湿润板：优先保护，减小下注尺度</li>
+                                    <li data-i18n="lesson.cheatsheet.flop3">中顺/同花听牌：计算补牌 ×4 概率</li>
+                                </ul>
+                            </div>
+                            <div class="cheatsheet-card">
+                                <div class="cheatsheet-label" data-i18n="lesson.cheatsheet.turn">转牌决策</div>
+                                <ul>
+                                    <li data-i18n="lesson.cheatsheet.turn1">SPR &lt; 1.5：牌力够强可直接投入</li>
+                                    <li data-i18n="lesson.cheatsheet.turn2">对手加注 => 评估范围优势是否反转</li>
+                                    <li data-i18n="lesson.cheatsheet.turn3">半诈唬需保证弃牌率 × 底池 ≥ 成本</li>
+                                </ul>
+                            </div>
+                            <div class="cheatsheet-card">
+                                <div class="cheatsheet-label" data-i18n="lesson.cheatsheet.river">河牌执行</div>
+                                <ul>
+                                    <li data-i18n="lesson.cheatsheet.river1">价值下注：能被更差的牌跟注？</li>
+                                    <li data-i18n="lesson.cheatsheet.river2">精准诈唬：代表强牌 + 阻断对手关键牌</li>
+                                    <li data-i18n="lesson.cheatsheet.river3">错过听牌 → 权衡弃牌率 / 摊牌价值</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </details>
             <div class="manual-section">
                 <h3 data-i18n="manual.basicRules">基本规则</h3>
                 <p data-i18n="manual.basicRulesText">德州扑克（Texas Hold'em）是一种流行的扑克变体，每位玩家发2张底牌，通过与5张公共牌结合组成最佳的5张牌型。</p>
             </div>
-
             <div class="manual-section">
                 <h3 data-i18n="manual.gameFlow">游戏流程</h3>
                 <ul>
@@ -494,7 +521,6 @@
                     <li><strong data-i18n="manual.showdown">摊牌（Showdown）</strong>：<span data-i18n="manual.showdownDesc">比较牌型大小，最大牌型获胜</span></li>
                 </ul>
             </div>
-
             <div class="manual-section">
                 <h3 data-i18n="manual.handRankings">牌型排名（从大到小）</h3>
                 <div class="hand-rankings">
@@ -540,7 +566,6 @@
                     </div>
                 </div>
             </div>
-
             <div class="manual-section">
                 <h3 data-i18n="manual.keyConcepts">关键概念</h3>
                 <ul>
@@ -551,11 +576,9 @@
                     <li><strong data-i18n="manual.draws">听牌（Draw）</strong>：<span data-i18n="manual.drawsDesc">需要特定牌才能成牌的牌型</span></li>
                 </ul>
             </div>
-
             <div class="manual-section">
                 <h3 data-i18n="manual.positions">位置详解</h3>
                 <p data-i18n="manual.positionsIntro">在德州扑克中，你相对于庄家按钮的位置决定了行动顺序，是影响策略的关键因素：</p>
-
                 <div class="position-tips">
                     <h4 data-i18n="manual.orbitTitle">先看懂一圈怎么轮</h4>
                     <ol>
@@ -566,7 +589,6 @@
                         <li data-i18n="manual.orbit5">两人单挑是例外：庄家同时是小盲，翻前先行动、翻后后行动。</li>
                     </ol>
                 </div>
-
                 <div class="position-categories">
                     <div class="position-category">
                         <h4 data-i18n="manual.earlyPositions">前位（Early Position）- 最先行动</h4>
@@ -576,7 +598,6 @@
                             <li><strong data-i18n="manual.utg2">UTG+2</strong>：<span data-i18n="manual.utg2Desc">可以略微放宽手牌要求</span></li>
                         </ul>
                     </div>
-
                     <div class="position-category">
                         <h4 data-i18n="manual.middlePositions">中位（Middle Position）</h4>
                         <ul>
@@ -585,7 +606,6 @@
                             <li><strong data-i18n="manual.mp3">MP3（中间位3）</strong>：<span data-i18n="manual.mp3Desc">接近晚位的优势</span></li>
                         </ul>
                     </div>
-
                     <div class="position-category">
                         <h4 data-i18n="manual.latePositions">后位（Late Position）- 信息优势</h4>
                         <ul>
@@ -595,7 +615,6 @@
                             <li><strong data-i18n="manual.btn">BTN（按钮位）</strong>：<span data-i18n="manual.btnDesc">翻后永远最后行动，最佳位置</span></li>
                         </ul>
                     </div>
-
                     <div class="position-category">
                         <h4 data-i18n="manual.blindPositions">盲注位（Blind Positions）</h4>
                         <ul>
@@ -604,18 +623,16 @@
                         </ul>
                     </div>
                 </div>
-
-            <div class="position-tips">
-                <h4 data-i18n="manual.positionStrategy">位置策略要点</h4>
-                <ul>
-                    <li data-i18n="manual.tip1">前位需要更强的起手牌，因为后面还有很多玩家要行动</li>
-                    <li data-i18n="manual.tip2">后位可以玩更多投机性手牌，观察对手行动后再决策</li>
+                <div class="position-tips">
+                    <h4 data-i18n="manual.positionStrategy">位置策略要点</h4>
+                    <ul>
+                        <li data-i18n="manual.tip1">前位需要更强的起手牌，因为后面还有很多玩家要行动</li>
+                        <li data-i18n="manual.tip2">后位可以玩更多投机性手牌，观察对手行动后再决策</li>
                         <li data-i18n="manual.tip3">按钮位是最有利位置，可以用更宽的范围加注和偷盲</li>
                         <li data-i18n="manual.tip4">盲注位置翻后不利，但翻前已有投入要考虑底池赔率</li>
                     </ul>
                 </div>
             </div>
-
             <div class="manual-section">
                 <h3 data-i18n="manual.strategies">常用策略概念</h3>
                 <ul>
@@ -626,11 +643,9 @@
                     <li><strong data-i18n="manual.semiBluff">半诈唬</strong>：<span data-i18n="manual.semiBluffDesc">用听牌下注，既可能成牌也可能让对手弃牌</span></li>
                 </ul>
             </div>
-
             <div class="manual-section">
                 <h3 data-i18n="manual.startingHands">新手起手牌建议</h3>
                 <p data-i18n="manual.startingHandsIntro">作为新手，建议只玩以下强牌，避免复杂决策：</p>
-
                 <div class="hand-categories">
                     <div class="hand-category premium">
                         <h4 data-i18n="manual.premiumHands">顶级强牌（任何位置都可以玩）</h4>
@@ -642,7 +657,6 @@
                             <span class="hand-example">AKo</span>
                         </div>
                     </div>
-
                     <div class="hand-category strong">
                         <h4 data-i18n="manual.strongHands">强牌（中后位可以玩）</h4>
                         <div class="hand-examples">
@@ -655,7 +669,6 @@
                             <span class="hand-example">KQs</span>
                         </div>
                     </div>
-
                     <div class="hand-category speculative">
                         <h4 data-i18n="manual.speculativeHands">投机牌（仅后位考虑）</h4>
                         <div class="hand-examples">
@@ -668,21 +681,18 @@
                         </div>
                     </div>
                 </div>
-
                 <div class="hand-tips">
-                    <p data-i18n="manual.handTips">💡 "s"表示同花色，"o"表示不同花色。新手建议：前位只玩顶级强牌，后位可以适当放宽。</p>
+                    <p data-i18n="manual.handTips"></p>
                 </div>
             </div>
         </div>
     </div>
-
     <div class="modal-overlay" id="opponentModal" role="dialog" aria-modal="true" aria-labelledby="opponentModalTitle">
         <div class="modal-content compact">
             <div class="modal-header">
                 <h2 class="modal-title" id="opponentModalTitle" data-i18n="opponentModal.title">对手画像配置</h2>
                 <button class="modal-close" id="closeOpponentModal" data-i18n-aria="studio.close">&times;</button>
             </div>
-
             <div class="modal-body">
                 <div class="opponent-layout">
                     <div class="trait-grid">
@@ -773,14 +783,12 @@
                     </div>
                 </div>
             </div>
-
             <div class="modal-actions">
                 <button id="opponentModalCancel" data-i18n="opponentModal.cancel">取消</button>
                 <button id="opponentModalSave" class="primary" data-i18n="opponentModal.apply">应用设置</button>
             </div>
         </div>
     </div>
-
     <script type="application/json" id="positionModelData">
         {
             "2": ["BTN", "BB"],
