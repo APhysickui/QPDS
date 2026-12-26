@@ -296,10 +296,23 @@ svg { display: block; }
     0 22px 40px -15px #050403a6;
   transition: opacity .3s, filter .3s, box-shadow .38s;
 }
-.paper[data-suit=s] { background-image: url('./assets/table/ink-s.webp'); }
-.paper[data-suit=h] { background-image: url('./assets/table/ink-h.webp'); color: #972d23; }
-.paper[data-suit=d] { background-image: url('./assets/table/ink-d.webp'); color: #912d29; }
-.paper[data-suit=c] { background-image: url('./assets/table/ink-c.webp'); color: #152e2b; }
+/* Vite inlines the small second layer. It keeps the same crop while the
+   detailed print loads, including on the first switch to a new suit. */
+.paper[data-suit=s] {
+  background-image: url('./assets/table/ink-s.webp'), url('./assets/table/preview-s.webp');
+}
+.paper[data-suit=h] {
+  background-image: url('./assets/table/ink-h.webp'), url('./assets/table/preview-h.webp');
+  color: #972d23;
+}
+.paper[data-suit=d] {
+  background-image: url('./assets/table/ink-d.webp'), url('./assets/table/preview-d.webp');
+  color: #912d29;
+}
+.paper[data-suit=c] {
+  background-image: url('./assets/table/ink-c.webp'), url('./assets/table/preview-c.webp');
+  color: #152e2b;
+}
 .paper::after {
   content:""; position:absolute; inset:0;
   background: linear-gradient(103deg,#fffdf613, #ffffff00 21%,#221c1011 41%,#1816111f 53%, #1b130806 66%, transparent);

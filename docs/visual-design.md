@@ -19,6 +19,8 @@ The four suit marks change both the deck and the landscape. The thin line under 
 
 The four WebP prints in `frontend/assets/table/` combine layers of procedurally drawn ridgelines, tree silhouettes, atmospheric wash and paper grain. A single image supplies every rank of the active suit. Each face reveals a different portion of that panorama. The tabletop uses a darkened, cropped render of Poly Haven’s [Black Walnut Veneer 01](https://polyhaven.com/a/black_walnut_veneer_01) texture, available under [CC0](https://polyhaven.com/license).
 
+Each print has a 288 × 64 WebP preview. The Pages stylesheet embeds the previews behind the full images, using the same crop for both layers. Even on a slow connection the landscape is visible as soon as a suit is selected.
+
 Instrument Serif sets the ranks and English display type. A Noto Serif SC subset supplies Chinese headings, Crimson Pro sets report values and Manrope handles Latin interface text. Fonts are served locally. Their SIL Open Font License notices live in [frontend/assets/fonts](../frontend/assets/fonts) and ship with the static build and Python distribution.
 
 ## Keyboard and motion

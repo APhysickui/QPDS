@@ -389,6 +389,10 @@ FRONTEND_DIR = os.path.join(BACKEND_DIR, 'frontend')
 if not os.path.isfile(os.path.join(FRONTEND_DIR, 'index.html')):
     FRONTEND_DIR = os.path.join(os.path.dirname(BACKEND_DIR), 'frontend')
 
+TABLE_ASSETS = {'assets/table/grain.webp'} | {
+    f'assets/table/{layer}-{suit}.webp' for layer in ('ink', 'preview') for suit in 'shdc'
+}
+
 
 @app.route('/')
 def frontend_index():
@@ -397,8 +401,7 @@ def frontend_index():
 
 @app.route('/<path:asset>')
 def frontend_asset(asset):
-    if asset in ('assets/table/grain.webp', 'assets/table/ink-s.webp', 'assets/table/ink-h.webp',
-                 'assets/table/ink-c.webp', 'assets/table/ink-d.webp'):
+    if asset in TABLE_ASSETS:
         return send_from_directory(FRONTEND_DIR, asset, mimetype='image/webp')
     if asset.startswith('assets/fonts/') and asset.endswith(('.woff2', '-license.txt')):
         return send_from_directory(FRONTEND_DIR, asset)

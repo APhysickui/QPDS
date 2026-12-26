@@ -61,19 +61,33 @@ def check_layout(page):
         assert not missed, (page.viewport_size, missed)
 
 
+def wait_for_prints(page):
+    """Decode each visible suit once, including its low-bandwidth preview."""
+    sizes = page.locator('.paper:visible').evaluate_all(r'''async faces => {
+        const prints = new Set(faces.map(face => getComputedStyle(face).backgroundImage));
+        const dimensions = await Promise.all([...prints].map(async layers => {
+            const urls = [...layers.matchAll(/url\("([^"]+)"\)/g)];
+            return Promise.all(urls.map(async ([, url]) => {
+                const image = new Image();
+                image.src = url;
+                await image.decode();
+                return image.naturalWidth;
+            }));
+        }));
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return dimensions;
+    }''')
+    assert sizes and all(len(pair) == 2 and pair[0] > 1000 and 0 < pair[1] < 500 for pair in sizes), sizes
+
+
 def check_deck(page, expect):
     """Each printed rank is a physical target, with a working keyboard equivalent."""
     at = page.locator
     for code in 'shdcs':
         suit(page, code)
         expect(at('#deckGrid')).to_have_attribute('data-suit', code)
-        assert at('#deckGrid .paper').first.evaluate('''async element => {
-            const url = getComputedStyle(element).backgroundImage.slice(5, -2);
-            const art = new Image();
-            art.src = url;
-            await art.decode();
-            return art.naturalWidth > 1000 && art.naturalHeight > 150;
-        }''')
+        wait_for_prints(page)
         check_layout(page)
     at('[data-card="As"]').focus()
     page.keyboard.press('End')
@@ -512,6 +526,7 @@ def run(url, screenshots, proxy):
                     page.locator('#langToggle').click()
                 check_layout(page)
                 if screenshots:
+                    wait_for_prints(page)
                     page.screenshot(path=screenshots / f'entry-{width}.png', full_page=True)
                     if width == 1440:
                         for lang in ('zh', 'en'):
@@ -532,6 +547,7 @@ def run(url, screenshots, proxy):
                 expect(page.locator('#resultBanner')).to_be_visible(timeout=65000)
                 check_layout(page)
                 if screenshots:
+                    wait_for_prints(page)
                     page.screenshot(path=screenshots / f'actions-{width}.png', full_page=True)
                     if width == 1440:
                         for lang in ('zh', 'en'):
