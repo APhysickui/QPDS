@@ -2,9 +2,15 @@
 
 The studio analyzes hypothetical or completed Texas Hold’em hands. A showdown calculation can be exact for a given range. The action model still uses assumptions about future behavior, even when every showdown is enumerated. Use the results for study and respect the rules of the platform where you play.
 
+## From cards to a decision
+
+Pick any two cards from the spread. Change suits below the cards. Select **Analyze hand** to see equity against one random opponent, or enter three flop cards followed by the turn and river. The application infers the street from the card count. Click a selected card to replace it. Use Backspace to undo and Escape to cancel an edit.
+
+Open the opponent count for ranges and sampling options. **Compare actions** asks for the pot and call amount. Confirm the price before selecting **Analyze actions**. Saved hands remember whether they were analyzed for equity alone or for a decision.
+
 ## Reproduce the featured hand
 
-Select **Try this hand** on the landing page, then open **Turn equity**. The same example is available through the API.
+Select **Try an example** on an empty table, expand **Compare actions & next cards** and open **Turn equity**. The same example is available through the API.
 
 ```bash
 curl -fsS http://127.0.0.1:8080/api/get_equity \
@@ -82,9 +88,9 @@ Multiway raise EV approximates one caller. Per-seat ranges, re-raises and side-p
 
 ## Local replay and privacy
 
-The browser reads a DPoker `dpoker.hand` version 1 export locally (up to 1,000,000 UTF-8 bytes and 128 decisions). It selects only the viewer’s decision-time snapshots. The raw file, final board, seat credentials, other players' hole cards, payouts, and private notes are excluded from analysis requests. Pressing an analysis button sends the selected cards and relevant inputs to the configured API. **Check the Connection address before analyzing private cards.** A link suggesting a different API requires confirmation.
+Open **Hands** and select **Import a DPoker hand**. The browser reads a DPoker `dpoker.hand` version 1 export locally (up to 1,000,000 UTF-8 bytes and 128 decisions). It selects only the viewer’s decision-time snapshots. The raw file, final board, seat credentials, other players' hole cards, payouts, and private notes are excluded from analysis requests. Pressing an analysis button sends the selected cards and relevant inputs to the configured API. **Check Settings → Analysis server before analyzing private cards.** A link suggesting a different API requires confirmation.
 
-Use Previous, Next or Restore step to navigate. Changing cards or stacks switches to manual practice and clears recorded betting constraints. Saving a side-pot situation preserves its restriction. This browser keeps the last 20 named situations, including any saved notes, in local storage. Remove entries on shared devices. Calculation and local file review still work if storage is disabled.
+Use Previous, Next or Restore step to navigate. Cancelling a proposed edit keeps the original stakes, betting rights and report. Changing cards, pot, call amount, stacks or the opponent count switches to manual practice and clears recorded betting constraints. Saving a side-pot situation preserves its restriction. This browser keeps the last 20 named situations, including any saved notes, in local storage. Remove entries on shared devices. Calculation and local file review still work if storage is disabled.
 
 Programmatic import remains available via `POST /api/parse_hand_history` with `{"history_text":"<export JSON>"}`. Calling that endpoint explicitly sends the file to the server. It returns `qpds.replay` with sanitized `payload` objects and an `analysis_supported` flag. The outer request limit is 2 MiB. Records are self-provided and not authenticated. The shared fixture is [dpoker-hand-v1.json](../tests/fixtures/dpoker-hand-v1.json).
 

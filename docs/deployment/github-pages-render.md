@@ -77,21 +77,18 @@ Render 会根据项目根目录的 `render.yaml` 自动创建服务。
 ---
 
 ## 4. 连接前端页面与后端 API
-线上前端默认会尝试连接 `https://qpds-backend.onrender.com`。你可以在页面内动态修改：
+Pages 站点默认使用 `https://qpds-backend.onrender.com`。
 
-1. 访问 GitHub Pages 提供的站点地址。
-2. 页面右上角点击 `连接设置` 按钮。
-3. 在弹出的输入框输入 Render 返回的 HTTPS 地址（例如 `https://qpds-backend.onrender.com`）。
-4. 点击确认：
-   - 前端会立即对 `/health` 发起检测，并在右侧状态标签显示 “已连接/无法连接”。
-   - 配置会保存到浏览器 `localStorage`，刷新页面后仍然生效。
-5. 如果想恢复默认配置，再次点击按钮，留空提交即可。
+1. 打开已部署的前端，点右上角「设置」。
+2. 在「分析服务地址」填写可信的 Render HTTPS 地址，点「完成」。
+3. 浏览器将地址保存在 `localStorage`，并访问 `/health`。重新打开「设置」查看连接状态。
+4. 需要恢复时，点「使用默认地址」再点「完成」。
 
 还有两种快捷设置方式：
 - **URL 查询参数**：首次访问时可在地址后加上 `?api=https://your-service.onrender.com`，页面会移除查询参数，并在切换前显示确认提示。只有信任目标服务器时才应确认。
 - **本地开发**：默认使用与页面相同的来源。Vite 转发 `/api` 和 `/health` 到 `http://127.0.0.1:8080`，可通过 `QPDS_PROXY_TARGET` 覆盖。
 
-> **提示**：前端同页新增“对手建模”面板，可以在公网环境直接通过滑块与输入记录对手激进度、最近下注等信息，无需重新部署即可实时微调画像。
+点对手人数，展开「对手画像与跟注范围」即可配置对手画像。
 
 ---
 
@@ -100,10 +97,10 @@ Render 会根据项目根目录的 `render.yaml` 自动创建服务。
    ```json
    {"status": "healthy", "service": "QPDS API", "revision": "<完整提交 SHA>"}
    ```
-2. 打开 GitHub Pages 前端：
-   - 在页面中选择底牌、公共牌、筹码等信息。
-   - 点击 “获取决策建议” 或 “仅计算权益”，确保能收到返回结果。
-3. 若前端顶部显示红色错误提示 “无法连接后端服务”，请确认：
+2. 打开 GitHub Pages 前端，确认四个花色的牌面都能加载。点 A♠、K♠ 和「分析手牌」，查看权益结果。
+3. 点「重新开始」，再点「看一手示例」，确认 23,760 种摊牌对应 49.27% 底池权益。展开「动作比较与下一张牌」查看转牌权益图。
+4. 如果提示暂时连不上分析服务，请检查以下项目。
+
    - Render 服务是否正在运行（状态是否为 “Live”）。
    - 输入的 API 地址是否正确且带有 https:// 前缀。
    - 网络环境是否允许访问外部站点。
@@ -125,15 +122,15 @@ python -m scripts.browser_analysis_test --url https://aphysickui.github.io/QPDS/
 | Render 构建失败 | 查看 Render 日志，核对 `requirements-minimal.txt` 与 Python 版本、检查依赖安装日志，可先手动在本地升级依赖再提交。 |
 | Render 启动成功但健康检查失败 | 确认 `backend/api/app.py` 可在本地正常启动；检查是否忘记开放 `/health` 路由或端口被占用。 |
 | GitHub Pages 工作流失败 | 在 Actions 日志中查看 `build` 步骤的错误（通常是路径不一致或权限问题），必要时在仓库设置中重新授权 GitHub Pages。 |
-| 前端显示“无法连接后端服务” | 确认 API 地址填写正确且可通过 HTTPS 访问；也可在浏览器控制台查看具体的网络错误。 |
-| 需要多环境配置（测试/生产） | 可以在 Render 中创建多个服务，前端通过 `连接设置` 分别切换，或在地址栏使用不同的 `?api=` 参数。 |
+| 前端提示分析服务连接失败 | 确认 API 地址填写正确且可通过 HTTPS 访问；也可在浏览器控制台查看具体的网络错误。 |
+| 需要多环境配置（测试/生产） | 可以在 Render 中创建多个服务，前端通过 「设置」 分别切换，或在地址栏使用不同的 `?api=` 参数。 |
 
 ---
 
 ## 7. 附录：相关文件说明
 - `render.yaml`：Render Blueprint，定义后端如何构建与启动。
 - `.github/workflows/deploy-frontend.yml`：GitHub Actions 工作流，把 `frontend/` 发布到 Pages。
-- `frontend/index.html`：前端页面；右上角的 `连接设置` 按钮、健康检查状态等逻辑位于 `frontend/app.js`，复盘与练习位于 `frontend/workbench.js`。
+- `frontend/index.html`：前端页面；右上角的 「设置」 按钮、健康检查状态等逻辑位于 `frontend/app.js`，复盘与练习位于 `frontend/workbench.js`。
 - `README.md`：总览文档，含本地启动指引和部署入口。
 
 完成以上步骤后，你的 QPDS 将同时具备线上可访问的前端页面与可远程调用的后端 API，适合分享给团队或朋友体验。祝部署顺利！

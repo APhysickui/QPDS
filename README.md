@@ -10,23 +10,18 @@ QPDS is a bilingual Texas Hold’em review studio. Reconstruct a hand, specify w
 
 [Open the studio](https://aphysickui.github.io/QPDS/) · [Model and API](docs/review-and-replay.md) · [Performance and verification](docs/engineering-review.md)
 
-**Try the featured hand.** Click A♠ K♠ to analyze Q♠ J♠ 2♥ against `QQ,JJ,AQ,KQ`. An exact count of 23,760 showdowns gives **49.27% pot equity**. Select **Turn equity** and compare T♠ with another ten. The probability of receiving the card and the equity you would have afterwards appear separately.
+**Start with your two cards.** Pick two ranks and select **Analyze hand** to see your share of the pot against one random opponent. Use the suit symbols below the cards to change suits. You can deal the board before you analyze or add it from the result.
 
-![QPDS showing exact equity, the 13-rank turn map and the selected ten of spades](docs/images/equity-en.webp)
+![The opening spade spread with all thirteen ranks available](docs/images/picker-en.webp)
 
 ## Highlights
 
-- **Showdown analysis** separates wins, ties, losses and pot share. Automatic mode enumerates small heads-up spots and uses reproducible Monte Carlo for larger cases.
-- **Range comparison** counts legal combinations as you enter cards. An optional heads-up continuing range models which hands call a raise. Try different fold rates and called equities without changing the original recommendation.
-- **Private replay** extracts your DPoker v1 decisions locally. Only the selected situation is sent for analysis. Raw files and private notes stay in this browser.
-
-- **Interactive browser UI:** select cards, adjust the pot, stacks, and risk preference, and review a live input summary.
-- **Approximate strategy engine:** combines equity, pot odds, SPR, draw probabilities, and position to produce action weights, break-even equity, and recommendation stability.
-- **Bilingual interface:** switch English/Chinese UI text, hints, and errors.
-- **Modular architecture:** evaluators, factor calculations, and decision logic are separated in `backend/core`.
-- **Opponent modeling:** sliders and inputs describe aggression, bluff frequency, and bet sizing, with an updated profile and suggestions in the results.
-- **Poker-table UI:** graphite, green, and red distinguish states and actions in responsive desktop and mobile layouts.
-- **One-command launcher:** `run.py` manages the virtual environment, dependencies, and server startup.
+- All 52 cards are available from a single spread. Phones in portrait show two rows. The street follows the number of cards on the table.
+- Showdown analysis separates wins, ties, losses and pot share. Automatic mode enumerates small heads-up spots and uses reproducible Monte Carlo for larger cases.
+- **Compare actions** opens the pot and call amounts. Stacks, position and betting limits are optional. The model estimates action weights, expected value, break-even equity and how sensitive the recommendation is to its assumptions.
+- The opponent count opens the range editor. See how card removal affects legal combinations, set a heads-up continuing range or explore how a different fold rate changes raise EV.
+- **Hands** contains five practice situations, saved hands and local DPoker replay. Only the selected situation is sent for analysis. Raw files and private notes stay in the browser.
+- The [visual design notes](docs/visual-design.md) cover the artwork, fonts, keyboard controls and reduced motion.
 
 ## Structure
 
@@ -37,7 +32,8 @@ QPDS/
 │   └── core/                 # Hand evaluation, equity, factors, and decisions
 ├── frontend/
 │   ├── index.html            # Page structure
-│   ├── app.js / workbench.js # Game interaction, review, and practice
+│   ├── app.js / design.js    # Analysis, card spread and input state
+│   ├── workbench.js          # Library, replay and practice
 │   ├── translations.js       # Bilingual strings
 │   ├── package.json          # Vite build and tests
 │   └── tests/                # Range, replay, EV and interface tests
@@ -83,7 +79,7 @@ The script:
 2. Installs `requirements-minimal.txt` only when runtime dependencies are missing.
 3. Starts the backend API at http://localhost:8080 by default.
 
-Open `http://localhost:8080` in your browser. Keep the launcher terminal open and stop it with `Ctrl+C`. If the page cannot reach the backend, open **Connection** at the top right and enter `http://localhost:8080`.
+Open `http://localhost:8080` in your browser. Keep the launcher terminal open and stop it with `Ctrl+C`. If the page cannot reach the backend, open **Settings → Analysis server** and enter `http://localhost:8080`.
 
 #### Manual setup
 
@@ -94,7 +90,7 @@ python -m pip install -r requirements.txt
 python -m backend.api         # Start the backend on port 8080 by default
 ```
 
-The frontend is also served at `http://localhost:8080`. If needed, point **Connection** to the same URL.
+The frontend is also served at `http://localhost:8080`. If needed, point **Settings → Analysis server** to the same URL.
 
 > Python 3.12 or 3.14 is recommended for new installs. The web runtime uses Flask and Flask-CORS. The full `requirements.txt` includes development tools and NumPy for `Factors.to_vector()`. You can also use `python -m pip install .` and start the packaged UI with `qpds`.
 
@@ -102,25 +98,22 @@ The frontend is also served at `http://localhost:8080`. If needed, point **Conne
 
 - Try the frontend at https://aphysickui.github.io/QPDS/.
 - The recommended combination is GitHub Pages for static frontend files and Render for the Flask API.
-- Use the top-right **Connection** button to enter the HTTPS URL provided by Render; it is saved locally in your browser.
+- Open **Settings**, enter the Render HTTPS address under **Analysis server** and select **Done**. The browser saves that address locally.
 - Full deployment steps and notes are in [docs/deployment/github-pages-render.md](docs/deployment/github-pages-render.md).
 
-## First-time walkthrough
+## Your first review
 
-1. **Start QPDS:** run `python3 run.py` and visit `http://localhost:8080`.
-2. **Choose hole cards:** click the two empty slots at the top left, then pick your cards.
-3. **Set the situation:** choose pre-flop/flop/turn/river, select community cards where applicable, enter the pot, call amount, and both stacks, then select a position. Start with the button (BTN) if unsure.
-4. **Describe the opponent:** use the opponent-modeling panel to adjust aggression, tightness, and recent bet sizing; add the latest action or notes when available.
-5. **Get a recommendation:** request an analysis to see a suggested action and an explanation of the opponent profile.
-6. **Read the manual:** the top-right game-manual button explains rules and strategy.
+1. Select A♠ and K♠, then **Analyze hand**. This calculates preflop equity with one random opponent. For a pair of aces, select A♠, change to hearts and select A♥.
+2. Select **Add the flop** and pick three cards. Continue with one turn and one river card as needed. The app recognizes a complete street at 2, 5, 6 or 7 total cards.
+3. To change a card, select it on the table and pick its replacement. **Cancel edit** restores the report. Backspace undoes the last change.
+4. To compare betting actions, open **Compare actions**. Enter the current pot including the outstanding bet and the amount needed to call. Select **Analyze actions**. Edit stacks or limits only if the defaults differ from your situation.
+5. Select the opponent count to customize the range. For a saved hand or an imported decision, open **Hands**. **Guide** includes the rules and keyboard controls.
 
-### Suggested first example
+### A reproducible example
 
-- **Hole cards:** AA or AK.
-- **Street:** pre-flop.
-- **Position:** button (BTN), the most favorable post-flop position.
-- **Pot / call:** 100 / 20 for a simple ratio.
-- **Stacks:** 500 each, a typical 100-big-blind depth.
+On a fresh table choose **Try an example**. The hand is A♠ K♠ on Q♠ J♠ 2♥ against `QQ,JJ,AQ,KQ`. Exactly 23,760 showdowns give **49.27% pot equity**. Open **Compare actions & next cards**, choose **Turn equity**, then compare 10♠ with 10♥. The map shows the chance of each card and your equity if it appears.
+
+![The example hand and its equity and action report](docs/images/equity-en.webp)
 
 ### Understand the output
 
@@ -221,11 +214,11 @@ Research references:
 
 ### Frontend
 
-- **Card picker:** selected cards are disabled in the deck and can be removed with a click.
-- **Street-aware input:** switching streets limits the community-card count automatically.
-- **Live parameter summary:** immediately displays the pot, call amount, stacks, and risk preference.
-- **Localized validation:** English/Chinese messages guide users to complete required fields.
-- **Opponent modeling:** aggression, tightness, and emotion sliders combine with recent bet records to produce a profile.
+- A used card stays visible in the spread and cannot be dealt twice. Select a card on the table to replace it.
+- The first two cards are private. The board fills in groups of three, one and one.
+- The bet sheet previews call cost and break-even equity. Closing without applying restores the previous inputs.
+- Chinese and English labels, validation, hand details and example situations are available from the same workspace.
+- The optional opponent profile combines aggression, tightness and recent bet records.
 
 ### Backend
 
@@ -269,7 +262,7 @@ python -m playwright install chromium
 python -m scripts.browser_analysis_test --built
 ```
 
-The browser script starts its own loopback service. It exercises the Pages subpath, privacy checks, equity math, live action comparisons, keyboard controls and five viewport widths. Run `python -m scripts.verify_ranking --exhaustive --samples 125000` for a separate best-five comparison. See [measurement details](docs/engineering-review.md).
+The browser script starts its own loopback service. It exercises the Pages subpath, privacy checks, equity math, live action comparisons, keyboard controls and seven viewport sizes. Run `python -m scripts.verify_ranking --exhaustive --samples 125000` for a separate best-five comparison. See [measurement details](docs/engineering-review.md).
 
 ## Troubleshooting
 
@@ -288,7 +281,7 @@ Check:
 
 - The backend is running. `http://localhost:8080/health` should return `status: healthy` and the current `revision`.
 - The browser console for CORS or network errors.
-- The top-right **Connection** configuration. Use `http://localhost:8080` locally or the deployed Render HTTPS URL.
+- In **Settings**, check **Analysis server**. Use the default for a local installation or your Render HTTPS address for a deployed server.
 
 **The interface looks wrong or translations are missing**
 
@@ -341,7 +334,7 @@ Open a GitHub issue with questions or suggestions, or visit my blog: https://aku
 
 ## Review and practice
 
-Import DPoker hand-history JSON in the review/practice workspace, select one of your decision points, and inspect the hole cards, community cards, pot, and legal betting limits at that moment. Unrevealed opponent cards and later community cards are excluded from the calculation. Situations involving side pots currently provide equity analysis only.
+Import DPoker hand-history JSON under **Hands**, select one of your decision points, and inspect the hole cards, community cards, pot, and legal betting limits at that moment. Unrevealed opponent cards and later community cards are excluded from the calculation. Situations involving side pots currently provide equity analysis only.
 
 The 13×13 editor supports ranges like `TT+,ATs+,A2s-A5s,AdKh`. Up to 20 situations can be saved locally. Five examples cover preflop pairs, a combo draw, board quads, a turn continuing range and a three-way tie. Action values, weights and sizing use the same candidates.
 
