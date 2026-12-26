@@ -244,8 +244,10 @@ svg { display: block; }
   z-index: calc(var(--i) + 1);
   pointer-events: none;
   --strip: .545;
-  transform: translate(calc(-50% + var(--x) + var(--apart)),calc(-50% + var(--y) + var(--lift))) rotate(var(--turn));
-  transition: transform .54s cubic-bezier(.2,.74,.2,1), filter .34s;
+  /* Reflow the fan immediately on rotation. Only animate interaction offsets. */
+  transform: translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--turn));
+  translate: var(--apart) var(--lift);
+  transition: translate .54s cubic-bezier(.2,.74,.2,1), filter .34s;
 }
 .leaf[data-lifted=true]:not([data-used=true]) { filter: brightness(1.075); }
 /* Size the button to the exposed band. The full printed face still receives

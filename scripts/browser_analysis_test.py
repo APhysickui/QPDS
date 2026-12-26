@@ -121,6 +121,36 @@ def check_opening_deal(page, expect):
     assert not page.locator('.leaf').evaluate_all("leaves => leaves.some(el => el.getAnimations().length)")
 
 
+def check_rotation(page, expect):
+    """All ranks must stay reachable as two phone rows become a single arc."""
+    original = page.viewport_size
+    portrait = {'width': 390, 'height': 844}
+    landscape = {'width': 844, 'height': 390}
+    page.mouse.move(1, 1)
+    page.set_viewport_size(portrait)
+    check_layout(page)
+    page.emulate_media(reduced_motion='no-preference')
+    expect(page.locator('html')).to_have_attribute('data-motion', 'on')
+    for size in (landscape, portrait):
+        page.set_viewport_size(size)
+        # Sample the beginning of any transition, before Playwright's normal
+        # stability checks would hide overlapping or offscreen ranks.
+        page.locator('.leaf').evaluate_all("""leaves => {
+            for (const leaf of leaves) {
+                for (const animation of leaf.getAnimations()) {
+                    animation.pause();
+                    animation.currentTime = 30;
+                }
+            }
+        }""")
+        check_layout(page)
+        page.evaluate('document.getAnimations().forEach(animation => animation.finish())')
+    page.emulate_media(reduced_motion='reduce')
+    expect(page.locator('html')).to_have_attribute('data-motion', 'off')
+    page.set_viewport_size(original)
+    print('PASS: all ranks accessible on rotation in both directions with motion on', flush=True)
+
+
 def suit(page, code):
     page.locator(f'#suitSwitch [data-suit="{code}"]').click()
 
@@ -447,6 +477,7 @@ def run(url, screenshots, proxy):
         try:
             page = open_page(1440)
             check_opening_deal(page, expect)
+            check_rotation(page, expect)
             check_deck(page, expect)
             # A URL hint must never silently persist a different API.
             prompts = []
